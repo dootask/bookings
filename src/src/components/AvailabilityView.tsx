@@ -206,18 +206,17 @@ export function AvailabilityView() {
             <h2 className="text-sm font-semibold">每周可预约时间段</h2>
           </div>
           <div className="flex items-center gap-2">
-            <div className="w-40">
-              <AppSelect
-                variant="pill"
-                value={timezone}
-                onValueChange={setTimezone}
-                options={SUPPORTED_TIMEZONES.map((tz) => ({
-                  value: tz,
-                  label: tz,
-                }))}
-                aria-label="时区"
-              />
-            </div>
+            <AppSelect
+              variant="pill"
+              className="max-w-[200px]"
+              value={timezone}
+              onValueChange={setTimezone}
+              options={SUPPORTED_TIMEZONES.map((tz) => ({
+                value: tz,
+                label: tz,
+              }))}
+              aria-label="时区"
+            />
             <button
               type="button"
               onClick={() => setWeeklyHours(defaultWeeklyHours())}

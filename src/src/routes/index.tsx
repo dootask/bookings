@@ -640,7 +640,7 @@ function BookingsWorkbench() {
                     onClick={() => handleToggleKpi(card.id)}
                     className={`rounded-2xl bg-[var(--block)] p-3.5 md:p-4 text-left transition-all ${
                       selected
-                        ? 'ring-2 ring-[var(--brand)] bg-[var(--block)]'
+                        ? 'ring-2 ring-inset ring-[var(--brand)] bg-[var(--block)]'
                         : 'bk-hover-fill'
                     }`}
                   >
