@@ -371,10 +371,11 @@ function BookingsWorkbench() {
               setEditingEvent(null)
               setEditorOpen(true)
             }}
-            className="h-[var(--capsule-height,30px)] md:h-8 px-3.5 rounded-full bg-primary text-primary-foreground text-[13px] font-medium inline-flex items-center justify-center gap-1.5 shrink-0 bk-hover-primary whitespace-nowrap"
+            className="h-[var(--capsule-height,30px)] md:h-8 px-2.5 sm:px-3.5 rounded-full bg-primary text-primary-foreground text-[13px] font-medium inline-flex items-center justify-center gap-1 sm:gap-1.5 shrink-0 bk-hover-primary whitespace-nowrap"
           >
             <Plus className="w-3.5 h-3.5 shrink-0" />
-            <span>{t.newEventType}</span>
+            <span className="sm:hidden">{t.newEventTypeShort}</span>
+            <span className="hidden sm:inline">{t.newEventType}</span>
           </button>
         )}
       </header>
