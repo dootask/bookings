@@ -79,6 +79,7 @@ function BookingsWorkbench() {
     all: 0,
   })
   const [loadingBookings, setLoadingBookings] = useState(true)
+  const [hasLoadedBookings, setHasLoadedBookings] = useState(false)
   const [statusTab, setStatusTab] = useState<StatusTab>('upcoming')
   const [kpiFilter, setKpiFilter] = useState<KpiFilter>('all')
   const [scopeFilter, setScopeFilter] = useState<'all' | 'mine'>('all')
@@ -90,6 +91,7 @@ function BookingsWorkbench() {
   // Event Types state
   const [eventTypes, setEventTypes] = useState<Array<EventType>>([])
   const [loadingEvents, setLoadingEvents] = useState(true)
+  const [hasLoadedEvents, setHasLoadedEvents] = useState(false)
 
   // Drawers & Modals
   const [detailBookingId, setDetailBookingId] = useState<string | null>(null)
@@ -121,6 +123,7 @@ function BookingsWorkbench() {
       setCounts(meRes.counts)
       setScopeFilter(meRes.user.isAdmin ? 'all' : 'mine')
       setEventTypes(evRes.items)
+      setHasLoadedEvents(true)
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) {
         setAuthBlocked(true)
@@ -146,6 +149,7 @@ function BookingsWorkbench() {
       setBookings(res.items)
       setKpi(res.kpi)
       setCounts(res.counts)
+      setHasLoadedBookings(true)
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) {
         setAuthBlocked(true)
@@ -163,6 +167,7 @@ function BookingsWorkbench() {
     try {
       const res = await bookingsApi.listEventTypes()
       setEventTypes(res.items)
+      setHasLoadedEvents(true)
     } catch (e) {
       await showToast('error', (e as Error).message)
     } finally {
@@ -382,7 +387,7 @@ function BookingsWorkbench() {
 
       {/* Mobile Primary Tabs Segmented Pill Track (transparent outer wrapper) */}
       {!authBlocked && (
-        <div className="md:hidden px-4 pb-2 flex items-center bg-transparent">
+        <div className="md:hidden px-4 pb-1.5 flex items-center bg-transparent">
           <div className="w-full inline-flex items-center gap-0.5 rounded-xl bg-muted/80 p-0.5 border border-border/40">
             {tabs.map((tab) => (
               <button
@@ -408,7 +413,7 @@ function BookingsWorkbench() {
       )}
 
       {/* Main Content */}
-      <main className="flex-1 px-4 md:px-6 pb-6 bk-safe-bottom max-w-6xl w-full mx-auto space-y-3.5">
+      <main className="flex-1 px-4 md:px-6 pt-4 pb-6 bk-safe-bottom max-w-6xl w-full mx-auto space-y-3.5">
         {authBlocked ? (
           <div className="rounded-2xl bg-[var(--block)] p-10 text-center space-y-3 max-w-lg mx-auto mt-8">
             <div className="w-12 h-12 rounded-2xl bg-[var(--primary-soft)] text-[var(--primary-text)] flex items-center justify-center mx-auto">
@@ -435,7 +440,7 @@ function BookingsWorkbench() {
         ) : activeTab === 'event-types' ? (
           /* Tab 2: 预约类型 */
           <div className="space-y-3">
-            {loadingEvents ? (
+            {!hasLoadedEvents && loadingEvents ? (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
                 {[1, 2, 3].map((i) => (
                   <div
@@ -741,37 +746,35 @@ function BookingsWorkbench() {
                   } flex-wrap items-center gap-2 w-full lg:w-auto`}
                 >
                   {user?.isAdmin && (
-                    <div className="w-32">
-                      <AppSelect
-                        variant="pill"
-                        value={scopeFilter}
-                        onValueChange={(v) =>
-                          setScopeFilter(v as 'all' | 'mine')
-                        }
-                        options={[
-                          { value: 'all', label: t.scopeAll },
-                          { value: 'mine', label: t.scopeMine },
-                        ]}
-                        aria-label="查看范围"
-                      />
-                    </div>
-                  )}
-
-                  <div className="w-40">
                     <AppSelect
                       variant="pill"
-                      value={eventTypeFilter}
-                      onValueChange={setEventTypeFilter}
+                      className="max-w-[180px]"
+                      value={scopeFilter}
+                      onValueChange={(v) =>
+                        setScopeFilter(v as 'all' | 'mine')
+                      }
                       options={[
-                        { value: 'all', label: t.allEventTypes },
-                        ...eventTypes.map((ev) => ({
-                          value: ev.id,
-                          label: ev.title,
-                        })),
+                        { value: 'all', label: t.scopeAll },
+                        { value: 'mine', label: t.scopeMine },
                       ]}
-                      aria-label="预约类型筛选"
+                      aria-label="查看范围"
                     />
-                  </div>
+                  )}
+
+                  <AppSelect
+                    variant="pill"
+                    className="max-w-[180px]"
+                    value={eventTypeFilter}
+                    onValueChange={setEventTypeFilter}
+                    options={[
+                      { value: 'all', label: t.allEventTypes },
+                      ...eventTypes.map((ev) => ({
+                        value: ev.id,
+                        label: ev.title,
+                      })),
+                    ]}
+                    aria-label="预约类型筛选"
+                  />
 
                   {activeFilterCount > 0 && (
                     <button
@@ -797,7 +800,7 @@ function BookingsWorkbench() {
             </div>
 
             {/* Bookings List: Desktop Table / Mobile Cards */}
-            {loadingBookings ? (
+            {!hasLoadedBookings && loadingBookings ? (
               <div className="space-y-2.5">
                 {[1, 2, 3].map((i) => (
                   <div

@@ -61,7 +61,6 @@ export function ShareEmbedModal({
 
   useEffect(() => {
     if (!open || !publicUrl) {
-      setQrDataUrl('')
       return
     }
     let cancelled = false

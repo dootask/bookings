@@ -27,24 +27,42 @@ const TIME_OPTIONS = Array.from({ length: 48 }, (_, i) => {
   return { value: val, label: val }
 })
 
+let cachedAvailability: {
+  timezone: string
+  weeklyHours: WeeklyHours
+  exceptions: Array<AvailabilityException>
+} | null = null
+
 export function AvailabilityView() {
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(!cachedAvailability)
   const [saving, setSaving] = useState(false)
-  const [timezone, setTimezone] = useState(DEFAULT_TIMEZONE)
-  const [weeklyHours, setWeeklyHours] = useState<WeeklyHours>(
-    defaultWeeklyHours(),
+  const [timezone, setTimezone] = useState(
+    () => cachedAvailability?.timezone || DEFAULT_TIMEZONE,
   )
-  const [exceptions, setExceptions] = useState<Array<AvailabilityException>>([])
+  const [weeklyHours, setWeeklyHours] = useState<WeeklyHours>(
+    () => cachedAvailability?.weeklyHours || defaultWeeklyHours(),
+  )
+  const [exceptions, setExceptions] = useState<Array<AvailabilityException>>(
+    () => cachedAvailability?.exceptions || [],
+  )
 
   const [newExcDate, setNewExcDate] = useState('')
   const [newExcReason, setNewExcReason] = useState('')
   const [addingExc, setAddingExc] = useState(false)
 
   const load = useCallback(async () => {
-    setLoading(true)
+    if (!cachedAvailability) {
+      setLoading(true)
+    }
     try {
       const res = await bookingsApi.getAvailability()
-      setTimezone(res.schedule.timezone || DEFAULT_TIMEZONE)
+      const nextTz = res.schedule.timezone || DEFAULT_TIMEZONE
+      cachedAvailability = {
+        timezone: nextTz,
+        weeklyHours: res.schedule.weeklyHours,
+        exceptions: res.exceptions,
+      }
+      setTimezone(nextTz)
       setWeeklyHours(res.schedule.weeklyHours)
       setExceptions(res.exceptions)
     } catch (e) {
@@ -107,6 +125,11 @@ export function AvailabilityView() {
       const res = await bookingsApi.saveAvailability({ timezone, weeklyHours })
       setWeeklyHours(res.schedule.weeklyHours)
       setTimezone(res.schedule.timezone)
+      cachedAvailability = {
+        timezone: res.schedule.timezone,
+        weeklyHours: res.schedule.weeklyHours,
+        exceptions,
+      }
       await showToast('success', '个人可用时段已保存')
     } catch (e) {
       await showToast('error', (e as Error).message)
@@ -128,11 +151,16 @@ export function AvailabilityView() {
         isUnavailable: true,
         reason: newExcReason.trim() || '不可预约（封锁日）',
       })
-      setExceptions((prev) =>
-        [...prev.filter((x) => x.date !== res.exception.date), res.exception].sort(
-          (a, b) => a.date.localeCompare(b.date),
-        ),
-      )
+      setExceptions((prev) => {
+        const next = [
+          ...prev.filter((x) => x.date !== res.exception.date),
+          res.exception,
+        ].sort((a, b) => a.date.localeCompare(b.date))
+        if (cachedAvailability) {
+          cachedAvailability = { ...cachedAvailability, exceptions: next }
+        }
+        return next
+      })
       setNewExcDate('')
       setNewExcReason('')
       await showToast('success', '已添加例外不可用日期')
@@ -146,7 +174,13 @@ export function AvailabilityView() {
   const handleDeleteException = async (id: string) => {
     try {
       await bookingsApi.deleteException(id)
-      setExceptions((prev) => prev.filter((x) => x.id !== id))
+      setExceptions((prev) => {
+        const next = prev.filter((x) => x.id !== id)
+        if (cachedAvailability) {
+          cachedAvailability = { ...cachedAvailability, exceptions: next }
+        }
+        return next
+      })
       await showToast('success', '已移除例外日期')
     } catch (err) {
       await showToast('error', (err as Error).message)
