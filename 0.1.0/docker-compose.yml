@@ -4,6 +4,10 @@ services:
     restart: unless-stopped
     environment:
       - TZ=${TIMEZONE:-PRC}
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - STATIC_DIR=/app/public
+      - DOOTASK_SERVER=http://nginx
       - BOOKINGS_ADMIN_USER_IDS=${BOOKINGS_ADMIN_USER_IDS}
       - BOOKINGS_DEFAULT_TIMEZONE=${BOOKINGS_DEFAULT_TIMEZONE:-Asia/Shanghai}
       - BOOKINGS_SKIP_SEED=${BOOKINGS_SKIP_SEED:-false}
