@@ -1,0 +1,18 @@
+name:
+  en: Bookings
+  zh: 预约排期中心
+description:
+  en: Enterprise external scheduling & appointment booking hub (Cal.com / Calendly alternative) with event types, round-robin team assignment, availability rules, conflict-free public booking & iframe embed, .ics calendar export, DooTask bot reminders, and Excel reporting.
+  zh: 企业级对外预约排期中心（对标 Cal.com / Calendly），支持预约类型与团队轮询分配、个人可用时段与例外日期、免登录公开预约页与 iframe 嵌入、凭证改期取消与 .ics 日历下载、DooTask 机器人会前提醒及双表 Excel 导出。
+author: kuaifan
+website: https://www.dootask.com/
+github: https://github.com/dootask/bookings
+tags:
+  - 预约
+  - 排期
+  - 日程
+  - bookings
+  - scheduling
+categories:
+  - collaboration
+  - productivity
