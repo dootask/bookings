@@ -5,7 +5,6 @@ import {
   Copy,
   Download,
   ExternalLink,
-  Filter,
   Globe,
   Link2,
   Lock,
@@ -25,14 +24,17 @@ import { AvailabilityView } from '@/components/AvailabilityView'
 import { BookingDetailDrawer } from '@/components/BookingDetailDrawer'
 import { EventTypeEditorDrawer } from '@/components/EventTypeEditorDrawer'
 import { ShareEmbedModal } from '@/components/ShareEmbedModal'
+import { UserAvatar } from '@/components/UserAvatar'
 import { ApiError, bookingsApi } from '@/lib/api'
 import {
   confirmAction,
   copyToClipboard,
   downloadDooTaskFile,
   openUserCardSafe,
+  seedUserProfileCache,
   showToast,
   useDooTask,
+  useHydratedUsers,
 } from '@/lib/dootask'
 import { buildPublicBookingUrl } from '@/lib/embed'
 import { buildBookingsXlsxBase64 } from '@/lib/export'
@@ -81,7 +83,6 @@ export function BookingsWorkbench() {
   const [scopeFilter, setScopeFilter] = useState<'all' | 'mine'>('all')
   const [eventTypeFilter, setEventTypeFilter] = useState('all')
   const [keyword, setKeyword] = useState('')
-  const [mobileFilterOpen, setMobileFilterOpen] = useState(false)
   const [exporting, setExporting] = useState(false)
 
   // Event Types state
@@ -115,6 +116,14 @@ export function BookingsWorkbench() {
       ])
       setAuthBlocked(false)
       setUser(meRes.user)
+      seedUserProfileCache([
+        {
+          userid: meRes.user.userid,
+          nickname: meRes.user.nickname,
+          email: meRes.user.email,
+          avatar: meRes.user.avatar,
+        },
+      ])
       setKpi(meRes.kpi)
       setCounts(meRes.counts)
       setScopeFilter(meRes.user.isAdmin ? 'all' : 'mine')
@@ -194,6 +203,12 @@ export function BookingsWorkbench() {
     if (user?.isAdmin && scopeFilter === 'mine') c += 1
     return c
   }, [kpiFilter, eventTypeFilter, keyword, user?.isAdmin, scopeFilter])
+
+  const bookingHostIds = useMemo(
+    () => bookings.map((b) => b.hostUserId).filter((id) => id > 0),
+    [bookings],
+  )
+  const hydratedUsers = useHydratedUsers(bookingHostIds)
 
   const handleToggleKpi = (target: KpiFilter) => {
     setKpiFilter((prev) => (prev === target ? 'all' : target))
@@ -562,22 +577,22 @@ export function BookingsWorkbench() {
                     </div>
 
                     <div className="pt-2.5 border-t border-[var(--separator)] flex items-center justify-between gap-1.5">
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-1.5 min-w-0">
                         <button
                           type="button"
                           onClick={() => handleCopyPublicLink(ev.slug)}
-                          className="h-7 px-2.5 rounded-lg bg-[var(--fill-button)] text-xs font-medium inline-flex items-center gap-1 bk-hover-fill"
+                          className="h-8 px-2.5 rounded-lg bg-[var(--fill-button)] text-xs font-medium inline-flex items-center gap-1 whitespace-nowrap shrink-0 bk-hover-fill"
                         >
-                          <Copy className="w-3 h-3" />
-                          {t.copyLink}
+                          <Copy className="w-3 h-3 shrink-0" />
+                          <span>{t.copyLink}</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => setShareEvent(ev)}
-                          className="h-7 px-2.5 rounded-lg bg-[var(--primary-soft)] text-[var(--primary-text)] text-xs font-medium inline-flex items-center gap-1"
+                          className="h-8 px-2.5 rounded-lg bg-[var(--primary-soft)] text-[var(--primary-text)] text-xs font-medium inline-flex items-center gap-1 whitespace-nowrap shrink-0 hover:bg-[var(--primary-soft-hover)] transition-colors"
                         >
-                          <Share2 className="w-3 h-3" />
-                          {t.shareEmbed}
+                          <Share2 className="w-3 h-3 shrink-0" />
+                          <span>{t.shareEmbed}</span>
                         </button>
                       </div>
 
@@ -678,35 +693,22 @@ export function BookingsWorkbench() {
 
             {/* Filter & Status Bar */}
             <div className="space-y-2.5">
-              {/* Mobile Search + Filter Toggle */}
-              <div className="flex lg:hidden items-center gap-2">
-                <div className="relative flex-1">
+              {/* Mobile / Tablet Full-Width Search (< 1024px) */}
+              <div className="lg:hidden">
+                <div className="relative w-full">
                   <Search className="w-4 h-4 text-[var(--text-3)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     value={keyword}
                     onChange={(e) => setKeyword(e.target.value)}
                     placeholder={t.searchPlaceholder}
-                    className="bk-input with-icon"
+                    className="bk-input with-icon !h-9 md:!h-8 !rounded-full"
                   />
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setMobileFilterOpen((v) => !v)}
-                  className="h-10 md:h-8 px-3 rounded-[10px] md:rounded-lg bg-[var(--block)] text-xs font-medium inline-flex items-center gap-1.5 shrink-0"
-                >
-                  <Filter className="w-3.5 h-3.5" />
-                  <span>{t.filter}</span>
-                  {activeFilterCount > 0 && (
-                    <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--brand)] text-white text-[11px] font-semibold leading-none tabular-nums">
-                      {activeFilterCount}
-                    </span>
-                  )}
-                </button>
               </div>
 
-              {/* Status Pills + Desktop Dropdown Filters + Export */}
+              {/* Status Pills + Filter Selects + Export (uniform h-9 mobile / h-8 desktop) */}
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-2">
                   {(
                     [
                       {
@@ -736,7 +738,7 @@ export function BookingsWorkbench() {
                           setKpiFilter('all')
                           setStatusTab(pill.id)
                         }}
-                        className={`h-7 px-3 rounded-full text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
+                        className={`h-9 md:h-8 px-3 rounded-full text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
                           active
                             ? 'bg-[var(--brand)] text-white'
                             : 'bg-[var(--block)] text-[var(--text-2)] bk-hover-fill'
@@ -755,16 +757,12 @@ export function BookingsWorkbench() {
                   })}
                 </div>
 
-                {/* Desktop Filter Selects + Export */}
-                <div
-                  className={`${
-                    mobileFilterOpen ? 'flex' : 'hidden lg:flex'
-                  } flex-wrap items-center gap-2 w-full lg:w-auto`}
-                >
+                {/* Filter Selects + Reset + Export */}
+                <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
                   {user?.isAdmin && (
                     <AppSelect
                       variant="pill"
-                      className="max-w-[180px]"
+                      className="shrink-0"
                       value={scopeFilter}
                       onValueChange={(v) =>
                         setScopeFilter(v as 'all' | 'mine')
@@ -779,7 +777,7 @@ export function BookingsWorkbench() {
 
                   <AppSelect
                     variant="pill"
-                    className="max-w-[180px]"
+                    className="max-w-[200px]"
                     value={eventTypeFilter}
                     onValueChange={setEventTypeFilter}
                     options={[
@@ -796,7 +794,7 @@ export function BookingsWorkbench() {
                     <button
                       type="button"
                       onClick={handleResetFilters}
-                      className="h-7 px-2.5 rounded-full bg-[var(--fill)] text-xs text-[var(--text-2)] bk-hover-fill"
+                      className="h-9 md:h-8 px-3 rounded-full bg-[var(--fill)] text-xs font-medium text-[var(--text-2)] whitespace-nowrap shrink-0 bk-hover-fill"
                     >
                       {t.reset}
                     </button>
@@ -806,10 +804,10 @@ export function BookingsWorkbench() {
                     type="button"
                     disabled={exporting}
                     onClick={handleExportExcel}
-                    className="h-7 px-3 rounded-full bg-[var(--block)] text-xs font-medium inline-flex items-center gap-1.5 text-[var(--text)] bk-hover-fill disabled:opacity-50"
+                    className="h-9 md:h-8 px-3 rounded-full bg-[var(--block)] text-xs font-medium inline-flex items-center gap-1.5 text-[var(--text)] whitespace-nowrap shrink-0 bk-hover-fill disabled:opacity-50"
                   >
-                    <Download className="w-3.5 h-3.5 text-[var(--primary-text)]" />
-                    {exporting ? '导出中…' : t.exportExcel}
+                    <Download className="w-3.5 h-3.5 text-[var(--primary-text)] shrink-0" />
+                    <span>{exporting ? '导出中…' : t.exportExcel}</span>
                   </button>
                 </div>
               </div>
@@ -896,14 +894,36 @@ export function BookingsWorkbench() {
                               className="py-3 px-3 whitespace-nowrap"
                               onClick={(e) => e.stopPropagation()}
                             >
-                              <button
-                                type="button"
-                                onClick={() => openUserCardSafe(b.hostUserId)}
-                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--fill)] text-xs font-medium text-[var(--text)] bk-hover-fill"
-                              >
-                                <User className="w-3 h-3 text-[var(--primary-text)]" />
-                                <span>{b.hostUserName}</span>
-                              </button>
+                              {(() => {
+                                const hydrated = hydratedUsers.get(b.hostUserId)
+                                const hostAvatar =
+                                  hydrated?.avatar || b.hostUserAvatar
+                                const hostName =
+                                  (!b.hostUserName ||
+                                    /^用户#\d+$/.test(b.hostUserName)) &&
+                                  hydrated?.nickname
+                                    ? hydrated.nickname
+                                    : b.hostUserName ||
+                                      hydrated?.nickname ||
+                                      `用户#${b.hostUserId}`
+                                return (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      openUserCardSafe(b.hostUserId)
+                                    }
+                                    className="inline-flex items-center gap-1.5 pl-1 pr-2.5 py-0.5 rounded-full bg-[var(--fill)] text-xs font-medium text-[var(--text)] bk-hover-fill"
+                                  >
+                                    <UserAvatar
+                                      userid={b.hostUserId}
+                                      name={hostName}
+                                      avatar={hostAvatar}
+                                      size={18}
+                                    />
+                                    <span>{hostName}</span>
+                                  </button>
+                                )
+                              })()}
                             </td>
                             <td className="py-3 px-3 whitespace-nowrap">
                               <span
@@ -967,17 +987,37 @@ export function BookingsWorkbench() {
                               {b.bookingCode}
                             </span>
                           </div>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              void openUserCardSafe(b.hostUserId)
-                            }}
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--fill)] text-[11px] font-medium text-[var(--text)] shrink-0"
-                          >
-                            <User className="w-3 h-3 text-[var(--primary-text)]" />
-                            <span>{b.hostUserName}</span>
-                          </button>
+                          {(() => {
+                            const hydrated = hydratedUsers.get(b.hostUserId)
+                            const hostAvatar =
+                              hydrated?.avatar || b.hostUserAvatar
+                            const hostName =
+                              (!b.hostUserName ||
+                                /^用户#\d+$/.test(b.hostUserName)) &&
+                              hydrated?.nickname
+                                ? hydrated.nickname
+                                : b.hostUserName ||
+                                  hydrated?.nickname ||
+                                  `用户#${b.hostUserId}`
+                            return (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  void openUserCardSafe(b.hostUserId)
+                                }}
+                                className="inline-flex items-center gap-1.5 pl-1 pr-2 py-0.5 rounded-full bg-[var(--fill)] text-[11px] font-medium text-[var(--text)] shrink-0"
+                              >
+                                <UserAvatar
+                                  userid={b.hostUserId}
+                                  name={hostName}
+                                  avatar={hostAvatar}
+                                  size={18}
+                                />
+                                <span>{hostName}</span>
+                              </button>
+                            )
+                          })()}
                         </div>
                       </div>
                     )

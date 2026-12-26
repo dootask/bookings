@@ -1,5 +1,13 @@
 import { useEffect, useState } from 'react'
-import { Check, Code2, Copy, ExternalLink, Globe, X } from 'lucide-react'
+import {
+  Check,
+  Code2,
+  Copy,
+  ExternalLink,
+  Globe,
+  QrCode,
+  X,
+} from 'lucide-react'
 import QRCode from 'qrcode'
 import { AppSelect } from '@/components/AppSelect'
 import { useBackLayer } from '@/lib/back-intercept'
@@ -13,6 +21,8 @@ import { useI18n } from '@/lib/i18n'
 import { useAnimatedPresence } from '@/lib/use-animated-presence'
 import type { EventType } from '@/lib/types'
 
+type ShareTab = 'link' | 'embed'
+
 interface ShareEmbedModalProps {
   open: boolean
   eventType: EventType | null
@@ -25,6 +35,7 @@ export function ShareEmbedModal({
   onClose,
 }: ShareEmbedModalProps) {
   const { t } = useI18n()
+  const [activeTab, setActiveTab] = useState<ShareTab>('link')
   const [hideHeader, setHideHeader] = useState(false)
   const [embedTheme, setEmbedTheme] = useState<EmbedTheme>('auto')
   const [embedLang, setEmbedLang] = useState<'zh' | 'en' | ''>('')
@@ -39,9 +50,14 @@ export function ShareEmbedModal({
     180,
   )
 
+  // 仅在打开新目标时更新冻结内容与默认 Tab；退场期间严禁清空 renderedEvent / qrDataUrl / activeTab
   useEffect(() => {
-    if (eventType) setRenderedEvent(eventType)
-  }, [eventType])
+    if (open && eventType) {
+      setRenderedEvent(eventType)
+      setActiveTab('link')
+      setCopiedKey(null)
+    }
+  }, [open, eventType])
 
   useBackLayer(open, onClose)
 
@@ -64,7 +80,7 @@ export function ShareEmbedModal({
       return
     }
     let cancelled = false
-    QRCode.toDataURL(publicUrl, { width: 176, margin: 1 })
+    QRCode.toDataURL(publicUrl, { width: 192, margin: 1 })
       .then((url) => {
         if (!cancelled) setQrDataUrl(url)
       })
@@ -106,7 +122,8 @@ export function ShareEmbedModal({
         }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-[var(--separator)]">
+        {/* Header */}
+        <div className="flex items-center justify-between gap-2 px-5 py-3.5 border-b border-[var(--separator)] shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <Globe className="w-4 h-4 text-[var(--primary-text)] shrink-0" />
             <h3 className="text-[15px] font-semibold truncate">
@@ -116,58 +133,105 @@ export function ShareEmbedModal({
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--text-2)] bk-hover-fill"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--text-2)] bk-hover-fill shrink-0"
+            aria-label="关闭"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="p-5 overflow-y-auto space-y-4">
-          {/* Public Link + QR */}
-          <div className="space-y-2">
-            <label className="text-xs font-medium text-[var(--text-2)]">
-              {t.shareLinkLabel}
-            </label>
-            <div className="flex items-center gap-2">
-              <input
-                readOnly
-                value={publicUrl}
-                className="bk-input flex-1 text-xs font-mono"
-              />
-              <button
-                type="button"
-                onClick={() => handleCopy(publicUrl, 'link')}
-                className="h-9 md:h-8 px-3 rounded-lg bg-[var(--brand)] text-white text-xs font-medium flex items-center gap-1.5 shrink-0 bk-hover-primary"
-              >
-                {copiedKey === 'link' ? (
-                  <Check className="w-3.5 h-3.5" />
-                ) : (
-                  <Copy className="w-3.5 h-3.5" />
-                )}
-                {t.copyLink}
-              </button>
-              <a
-                href={publicUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="h-9 md:h-8 w-9 md:w-8 rounded-lg bg-[var(--fill-button)] text-[var(--text)] flex items-center justify-center shrink-0 bk-hover-fill"
-                title="在新窗口打开公开预约页"
-              >
-                <ExternalLink className="w-3.5 h-3.5" />
-              </a>
-            </div>
-            {qrDataUrl && (
-              <div className="flex items-center gap-3.5 pt-1.5 p-3 rounded-xl bg-[var(--block-2)]">
-                <img
-                  src={qrDataUrl}
-                  alt="Booking QR Code"
-                  className="w-24 h-24 rounded-lg bg-white p-1.5 border border-[var(--separator)] shrink-0"
-                />
-                <div className="min-w-0 space-y-1">
+        {/* Segmented Dual Tabs */}
+        <div className="px-5 pt-3.5 pb-1 shrink-0">
+          <div
+            role="tablist"
+            className="w-full grid grid-cols-2 gap-1 rounded-xl bg-[var(--fill)] p-1"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'link'}
+              onClick={() => setActiveTab('link')}
+              className={`h-8 rounded-[9px] text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-all whitespace-nowrap ${
+                activeTab === 'link'
+                  ? 'bg-[var(--segment)] text-[var(--text)] shadow-[var(--segment-shadow)] font-semibold'
+                  : 'text-[var(--text-2)] hover:text-[var(--text)]'
+              }`}
+            >
+              <QrCode className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">{t.shareTabLink}</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'embed'}
+              onClick={() => setActiveTab('embed')}
+              className={`h-8 rounded-[9px] text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-all whitespace-nowrap ${
+                activeTab === 'embed'
+                  ? 'bg-[var(--segment)] text-[var(--text)] shadow-[var(--segment-shadow)] font-semibold'
+                  : 'text-[var(--text-2)] hover:text-[var(--text)]'
+              }`}
+            >
+              <Code2 className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">{t.shareTabEmbed}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Tab Body */}
+        <div className="p-5 pt-3.5 overflow-y-auto">
+          {activeTab === 'link' ? (
+            <div className="space-y-3.5">
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-[var(--text-2)]">
+                  {t.shareLinkLabel}
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    readOnly
+                    value={publicUrl}
+                    className="bk-input flex-1 min-w-0 !text-xs font-mono"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleCopy(publicUrl, 'link')}
+                    className="h-10 md:h-8 px-3 rounded-[10px] md:rounded-lg bg-[var(--brand)] text-white text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 bk-hover-primary"
+                  >
+                    {copiedKey === 'link' ? (
+                      <Check className="w-3.5 h-3.5 shrink-0" />
+                    ) : (
+                      <Copy className="w-3.5 h-3.5 shrink-0" />
+                    )}
+                    <span>{t.copyLink}</span>
+                  </button>
+                  <a
+                    href={publicUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="h-10 w-10 md:h-8 md:w-8 rounded-[10px] md:rounded-lg bg-[var(--fill-button)] text-[var(--text)] flex items-center justify-center shrink-0 bk-hover-fill"
+                    title="在新窗口打开公开预约页"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3.5 p-3.5 rounded-xl bg-[var(--block-2)]">
+                <div className="w-28 h-28 rounded-xl bg-white p-1.5 border border-[var(--separator)] shrink-0 flex items-center justify-center">
+                  {qrDataUrl ? (
+                    <img
+                      src={qrDataUrl}
+                      alt="Booking QR Code"
+                      className="w-full h-full object-contain"
+                    />
+                  ) : (
+                    <div className="w-full h-full rounded-lg bg-[var(--fill)] animate-pulse" />
+                  )}
+                </div>
+                <div className="min-w-0 space-y-1.5">
                   <div className="text-sm font-semibold truncate">
                     {active.title}
                   </div>
-                  <div className="text-xs text-[var(--text-2)]">
+                  <div className="text-xs text-[var(--text-2)] leading-relaxed">
                     微信或手机浏览器扫码即可免登录预约（{active.durationMinutes}{' '}
                     {t.minutesUnit}）
                   </div>
@@ -176,92 +240,86 @@ export function ShareEmbedModal({
                   </div>
                 </div>
               </div>
-            )}
-          </div>
-
-          {/* Iframe embed generator */}
-          <div className="space-y-3 pt-3 border-t border-[var(--separator)]">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-2)]">
-              <Code2 className="w-3.5 h-3.5 text-[var(--primary-text)]" />
-              <span>{t.embedConfigLabel}</span>
             </div>
-
-            <label className="flex items-center justify-between gap-2 text-sm cursor-pointer">
-              <span>{t.embedHideHeader}</span>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={hideHeader}
-                onClick={() => setHideHeader((v) => !v)}
-                className="bk-switch"
-              />
-            </label>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <div className="text-xs text-[var(--text-2)] mb-1">
-                  {t.embedThemeLabel}
-                </div>
-                <AppSelect
-                  variant="field"
-                  value={embedTheme}
-                  onValueChange={(val) => setEmbedTheme(val as EmbedTheme)}
-                  options={[
-                    { value: 'auto', label: t.embedThemeAuto },
-                    { value: 'light', label: t.embedThemeLight },
-                    { value: 'dark', label: t.embedThemeDark },
-                  ]}
-                  aria-label={t.embedThemeLabel}
-                />
-              </div>
-              <div>
-                <div className="text-xs text-[var(--text-2)] mb-1">
-                  {t.embedLangLabel}
-                </div>
-                <AppSelect
-                  variant="field"
-                  value={embedLang}
-                  onValueChange={(val) =>
-                    setEmbedLang(val as 'zh' | 'en' | '')
-                  }
-                  options={[
-                    { value: '', label: t.embedLangAuto },
-                    { value: 'zh', label: '中文 (zh)' },
-                    { value: 'en', label: 'English (en)' },
-                  ]}
-                  aria-label={t.embedLangLabel}
-                />
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-[var(--text-2)]">
-                  {t.embedCodeLabel}
-                </span>
+          ) : (
+            <div className="space-y-3.5">
+              <label className="flex items-center justify-between gap-2 text-sm cursor-pointer">
+                <span className="text-[13px]">{t.embedHideHeader}</span>
                 <button
                   type="button"
-                  onClick={() => handleCopy(iframeCode, 'code')}
-                  className="text-xs text-[var(--primary-text)] font-medium flex items-center gap-1"
-                >
-                  {copiedKey === 'code' ? (
-                    <Check className="w-3.5 h-3.5" />
-                  ) : (
-                    <Copy className="w-3.5 h-3.5" />
-                  )}
-                  {t.copyCode}
-                </button>
+                  role="switch"
+                  aria-checked={hideHeader}
+                  onClick={() => setHideHeader((v) => !v)}
+                  className="bk-switch"
+                />
+              </label>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="min-w-0">
+                  <div className="text-xs text-[var(--text-2)] mb-1">
+                    {t.embedThemeLabel}
+                  </div>
+                  <AppSelect
+                    variant="field"
+                    value={embedTheme}
+                    onValueChange={(val) => setEmbedTheme(val as EmbedTheme)}
+                    options={[
+                      { value: 'auto', label: t.embedThemeAuto },
+                      { value: 'light', label: t.embedThemeLight },
+                      { value: 'dark', label: t.embedThemeDark },
+                    ]}
+                    aria-label={t.embedThemeLabel}
+                  />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs text-[var(--text-2)] mb-1">
+                    {t.embedLangLabel}
+                  </div>
+                  <AppSelect
+                    variant="field"
+                    value={embedLang}
+                    onValueChange={(val) =>
+                      setEmbedLang(val as 'zh' | 'en' | '')
+                    }
+                    options={[
+                      { value: '', label: t.embedLangAuto },
+                      { value: 'zh', label: '中文 (zh)' },
+                      { value: 'en', label: 'English (en)' },
+                    ]}
+                    aria-label={t.embedLangLabel}
+                  />
+                </div>
               </div>
-              <pre className="p-3 rounded-xl bg-[var(--block-2)] text-[11px] font-mono overflow-x-auto whitespace-pre-wrap break-all text-[var(--text-2)]">
-                {iframeCode}
-              </pre>
-              <p className="text-[11px] text-[var(--text-3)] leading-relaxed">
-                嵌入页自动通过 postMessage 发送{' '}
-                <code>dootask:bookings:resize</code>（高度同步）与{' '}
-                <code>dootask:bookings:booked</code>（预约成功事件）。
-              </p>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs text-[var(--text-2)]">
+                    {t.embedCodeLabel}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleCopy(iframeCode, 'code')}
+                    className="h-7 px-2.5 rounded-lg bg-[var(--primary-soft)] text-xs text-[var(--primary-text)] font-medium inline-flex items-center gap-1 whitespace-nowrap shrink-0 hover:bg-[var(--primary-soft-hover)] transition-colors"
+                  >
+                    {copiedKey === 'code' ? (
+                      <Check className="w-3.5 h-3.5 shrink-0" />
+                    ) : (
+                      <Copy className="w-3.5 h-3.5 shrink-0" />
+                    )}
+                    <span>{t.copyCode}</span>
+                  </button>
+                </div>
+                <pre className="p-3 rounded-xl bg-[var(--block-2)] text-[11px] font-mono overflow-x-auto max-h-36 overflow-y-auto whitespace-pre-wrap break-all text-[var(--text-2)]">
+                  {iframeCode}
+                </pre>
+                <p className="text-[11px] text-[var(--text-3)] leading-relaxed">
+                  嵌入页自动通过 postMessage 发送{' '}
+                  <code>dootask:bookings:resize</code>（高度同步）与{' '}
+                  <code>dootask:bookings:booked</code>（预约成功事件）。
+                </p>
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
     </div>

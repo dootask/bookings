@@ -1,9 +1,14 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeft, Plus, Trash2, Users, X } from 'lucide-react'
 import { AppSelect } from '@/components/AppSelect'
+import { UserAvatar } from '@/components/UserAvatar'
 import { bookingsApi } from '@/lib/api'
 import { useBackLayer } from '@/lib/back-intercept'
-import { pickDooTaskUsers, showToast } from '@/lib/dootask'
+import {
+  fetchDooTaskUsersByIds,
+  pickDooTaskUsers,
+  showToast,
+} from '@/lib/dootask'
 import { holdDrawerCapsule } from '@/lib/host-layout'
 import {
   ALLOWED_DURATIONS,
@@ -130,6 +135,52 @@ export function EventTypeEditorDrawer({
       setIsActive(true)
     }
   }, [open, eventType, currentUser])
+
+  const hostUserIdsKey = hostUsers
+    .map((h) => h.userid)
+    .filter((id) => id > 0)
+    .sort((a, b) => a - b)
+    .join(',')
+
+  useEffect(() => {
+    if (!open || !hostUserIdsKey) return
+    let cancelled = false
+    const ids = hostUserIdsKey.split(',').map((s) => Number(s))
+    void fetchDooTaskUsersByIds(ids).then((map) => {
+      if (cancelled || map.size === 0) return
+      setHostUsers((prev) => {
+        let changed = false
+        const next = prev.map((h) => {
+          const p = map.get(h.userid)
+          if (!p) return h
+          const nextAvatar = p.avatar || h.avatar
+          const nextNickname =
+            (!h.nickname || /^用户#\d+$/.test(h.nickname)) && p.nickname
+              ? p.nickname
+              : h.nickname || p.nickname
+          const nextEmail = h.email || p.email
+          if (
+            nextAvatar !== h.avatar ||
+            nextNickname !== h.nickname ||
+            nextEmail !== h.email
+          ) {
+            changed = true
+            return {
+              ...h,
+              nickname: nextNickname,
+              email: nextEmail,
+              avatar: nextAvatar,
+            }
+          }
+          return h
+        })
+        return changed ? next : prev
+      })
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [open, hostUserIdsKey])
 
   if (!mounted) return null
 
@@ -521,41 +572,56 @@ export function EventTypeEditorDrawer({
 
               {assignmentMode === 'round_robin' && (
                 <div className="space-y-2 pt-1">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs text-[var(--text-2)]">
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="text-xs text-[var(--text-2)] leading-relaxed min-w-0">
                       轮询接待成员（优先分配给近期接单最少且空闲成员）
                     </span>
                     <button
                       type="button"
                       onClick={handleSelectHosts}
-                      className="h-7 px-2.5 rounded-lg bg-[var(--primary-soft)] text-[var(--primary-text)] text-xs font-medium inline-flex items-center gap-1"
+                      className="h-8 px-3 rounded-lg bg-[var(--primary-soft)] text-[var(--primary-text)] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 hover:bg-[var(--primary-soft-hover)] transition-colors"
                     >
-                      <Users className="w-3.5 h-3.5" />
-                      选择成员
+                      <Users className="w-3.5 h-3.5 shrink-0" />
+                      <span>选择成员</span>
                     </button>
                   </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {hostUsers.map((h) => (
-                      <span
-                        key={h.userid}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--block-2)] text-xs font-medium"
-                      >
-                        <span>{h.nickname}</span>
-                        {hostUsers.length > 1 && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setHostUsers((prev) =>
-                                prev.filter((x) => x.userid !== h.userid),
-                              )
-                            }
-                            className="text-[var(--text-3)] hover:text-[var(--danger-text)]"
-                          >
-                            <X className="w-3 h-3" />
-                          </button>
-                        )}
+                  <div className="min-h-10 md:min-h-8 rounded-[10px] md:rounded-lg bg-[var(--fill)] px-2.5 py-1.5 flex flex-wrap items-center gap-1.5">
+                    {hostUsers.length === 0 ? (
+                      <span className="text-xs text-[var(--text-3)]">
+                        暂未选择接待成员
                       </span>
-                    ))}
+                    ) : (
+                      hostUsers.map((h) => (
+                        <span
+                          key={h.userid}
+                          className="inline-flex items-center gap-1.5 pl-1 pr-2 py-0.5 rounded-full bg-[var(--block)] border border-[var(--separator)] text-xs font-medium text-[var(--text)] max-w-full"
+                        >
+                          <UserAvatar
+                            userid={h.userid}
+                            name={h.nickname}
+                            avatar={h.avatar}
+                            size={18}
+                          />
+                          <span className="truncate max-w-[140px]">
+                            {h.nickname}
+                          </span>
+                          {hostUsers.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setHostUsers((prev) =>
+                                  prev.filter((x) => x.userid !== h.userid),
+                                )
+                              }
+                              className="text-[var(--text-3)] hover:text-[var(--danger-text)] shrink-0 inline-flex items-center justify-center"
+                              aria-label={`移除 ${h.nickname}`}
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          )}
+                        </span>
+                      ))
+                    )}
                   </div>
                 </div>
               )}
@@ -576,17 +642,17 @@ export function EventTypeEditorDrawer({
 
             {/* 自定义补充问题 */}
             <section className="rounded-2xl bg-[var(--block)] p-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-[var(--text-2)]">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-[var(--text-2)] min-w-0">
                   访客自定义补充问题（{questions.length}）
                 </span>
                 <button
                   type="button"
                   onClick={addQuestion}
-                  className="h-7 px-2.5 rounded-lg bg-[var(--fill-button)] text-xs font-medium inline-flex items-center gap-1 bk-hover-fill"
+                  className="h-8 px-3 rounded-lg bg-[var(--fill-button)] text-xs font-medium inline-flex items-center gap-1 whitespace-nowrap shrink-0 bk-hover-fill"
                 >
-                  <Plus className="w-3.5 h-3.5" />
-                  添加问题
+                  <Plus className="w-3.5 h-3.5 shrink-0" />
+                  <span>添加问题</span>
                 </button>
               </div>
 
@@ -601,18 +667,18 @@ export function EventTypeEditorDrawer({
                       key={q.id}
                       className="p-3 rounded-xl bg-[var(--block-2)] space-y-2"
                     >
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
                         <input
                           value={q.label}
                           onChange={(e) =>
                             updateQuestion(idx, { label: e.target.value })
                           }
                           placeholder="问题标题（如：公司名称）"
-                          className="bk-input flex-1"
+                          className="bk-input flex-1 min-w-0"
                         />
                         <AppSelect
                           variant="field"
-                          className="!w-28 shrink-0"
+                          className="!w-[126px] md:!w-[116px] !px-2.5 shrink-0"
                           value={q.type}
                           onValueChange={(v) =>
                             updateQuestion(idx, {
@@ -633,7 +699,8 @@ export function EventTypeEditorDrawer({
                         <button
                           type="button"
                           onClick={() => removeQuestion(idx)}
-                          className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--text-3)] hover:text-[var(--danger-text)] bk-hover-fill shrink-0"
+                          className="w-9 h-10 md:w-8 md:h-8 rounded-lg flex items-center justify-center text-[var(--text-3)] hover:text-[var(--danger-text)] bk-hover-fill shrink-0"
+                          aria-label="删除问题"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -690,14 +757,14 @@ export function EventTypeEditorDrawer({
             <button
               type="button"
               onClick={onClose}
-              className="h-9 px-4 rounded-xl bg-[var(--fill-button)] text-sm font-medium bk-hover-fill"
+              className="h-10 md:h-8 px-4 rounded-[10px] md:rounded-lg bg-[var(--fill-button)] text-sm md:text-[13px] font-medium whitespace-nowrap bk-hover-fill"
             >
               取消
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="h-9 px-5 rounded-xl bg-[var(--brand)] text-white text-sm font-medium bk-hover-primary disabled:opacity-50"
+              className="h-10 md:h-8 px-4 rounded-[10px] md:rounded-lg bg-[var(--brand)] text-white text-sm md:text-[13px] font-medium whitespace-nowrap bk-hover-primary disabled:opacity-50"
             >
               {saving ? '保存中…' : activeTarget ? '保存修改' : '立即创建'}
             </button>

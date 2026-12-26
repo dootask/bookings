@@ -535,7 +535,7 @@ export function PublicBookingPage({ slug }: { slug: string }) {
                 <button
                   type="submit"
                   disabled={!selectedSlot || submitting}
-                  className="w-full h-10 rounded-xl bg-[var(--brand)] text-white text-sm font-semibold bk-hover-primary disabled:opacity-50"
+                  className="w-full h-10 md:h-9 px-4 rounded-[10px] md:rounded-lg bg-[var(--brand)] text-white text-sm md:text-[13px] font-semibold bk-hover-primary disabled:opacity-50"
                 >
                   {submitting ? t.submitting : t.submitBooking}
                 </button>

@@ -393,7 +393,7 @@ export function PublicManageBookingPage({ token }: { token: string }) {
                     type="button"
                     disabled={!selectedSlot || acting}
                     onClick={handleReschedule}
-                    className="w-full h-10 rounded-xl bg-[var(--brand)] text-white text-xs font-semibold bk-hover-primary disabled:opacity-50"
+                    className="w-full h-10 md:h-8 px-4 rounded-[10px] md:rounded-lg bg-[var(--brand)] text-white text-sm md:text-[13px] font-medium bk-hover-primary disabled:opacity-50"
                   >
                     {acting ? t.submitting : t.confirmReschedule}
                   </button>
@@ -426,7 +426,7 @@ export function PublicManageBookingPage({ token }: { token: string }) {
                     type="button"
                     disabled={acting}
                     onClick={handleCancel}
-                    className="w-full h-10 rounded-xl bg-[var(--danger)] text-white text-xs font-semibold disabled:opacity-50"
+                    className="w-full h-10 md:h-8 px-4 rounded-[10px] md:rounded-lg bg-[var(--danger)] text-white text-sm md:text-[13px] font-medium disabled:opacity-50"
                   >
                     {acting ? t.submitting : t.confirmCancelBooking}
                   </button>

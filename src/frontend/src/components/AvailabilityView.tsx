@@ -199,13 +199,13 @@ export function AvailabilityView() {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
       {/* 每周工作日可用时段 */}
-      <section className="lg:col-span-2 rounded-2xl bg-[var(--block)] p-4 md:p-5 space-y-4">
+      <section className="lg:col-span-2 min-w-0 rounded-2xl bg-[var(--block)] p-4 md:p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Clock className="w-4 h-4 text-[var(--primary-text)]" />
+          <div className="flex items-center gap-2 min-w-0">
+            <Clock className="w-4 h-4 text-[var(--primary-text)] shrink-0" />
             <h2 className="text-sm font-semibold">每周可预约时间段</h2>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <AppSelect
               variant="pill"
               className="max-w-[200px]"
@@ -220,11 +220,11 @@ export function AvailabilityView() {
             <button
               type="button"
               onClick={() => setWeeklyHours(defaultWeeklyHours())}
-              className="h-7 px-2.5 rounded-full bg-[var(--fill)] text-xs font-medium inline-flex items-center gap-1 text-[var(--text-2)] bk-hover-fill"
+              className="h-9 md:h-8 px-3 rounded-full bg-[var(--fill)] text-xs font-medium inline-flex items-center gap-1.5 text-[var(--text-2)] whitespace-nowrap shrink-0 bk-hover-fill"
               title="恢复工作日标准模板"
             >
-              <RotateCcw className="w-3 h-3" />
-              默认模板
+              <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+              <span>默认模板</span>
             </button>
           </div>
         </div>
@@ -289,7 +289,7 @@ export function AvailabilityView() {
                           <button
                             type="button"
                             onClick={() => addRange(day.key)}
-                            className="h-8 w-8 rounded-lg bg-[var(--fill)] text-[var(--text-2)] flex items-center justify-center bk-hover-fill"
+                            className="h-10 w-10 md:h-8 md:w-8 rounded-[10px] md:rounded-lg bg-[var(--fill)] text-[var(--text-2)] flex items-center justify-center shrink-0 bk-hover-fill"
                             title="添加时间段"
                           >
                             <Plus className="w-3.5 h-3.5" />
@@ -298,7 +298,7 @@ export function AvailabilityView() {
                           <button
                             type="button"
                             onClick={() => removeRange(day.key, idx)}
-                            className="h-8 w-8 rounded-lg bg-[var(--fill)] text-[var(--text-3)] hover:text-[var(--danger-text)] flex items-center justify-center bk-hover-fill"
+                            className="h-10 w-10 md:h-8 md:w-8 rounded-[10px] md:rounded-lg bg-[var(--fill)] text-[var(--text-3)] hover:text-[var(--danger-text)] flex items-center justify-center shrink-0 bk-hover-fill"
                             title="删除时间段"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -318,32 +318,34 @@ export function AvailabilityView() {
             type="button"
             disabled={saving}
             onClick={handleSaveSchedule}
-            className="h-9 px-5 rounded-full bg-[var(--brand)] text-white text-xs font-semibold inline-flex items-center gap-1.5 bk-hover-primary disabled:opacity-50"
+            className="h-10 md:h-8 px-4 rounded-[10px] md:rounded-lg bg-[var(--brand)] text-white text-sm md:text-[13px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap bk-hover-primary disabled:opacity-50"
           >
-            <Save className="w-3.5 h-3.5" />
-            {saving ? '保存中…' : '保存可用时段'}
+            <Save className="w-3.5 h-3.5 shrink-0" />
+            <span>{saving ? '保存中…' : '保存可用时段'}</span>
           </button>
         </div>
       </section>
 
       {/* 例外不可用日期（休假/封锁日） */}
-      <section className="rounded-2xl bg-[var(--block)] p-4 md:p-5 space-y-4">
+      <section className="min-w-0 rounded-2xl bg-[var(--block)] p-4 md:p-5 space-y-4">
         <div className="flex items-center gap-2">
-          <CalendarOff className="w-4 h-4 text-[var(--warning-text)]" />
+          <CalendarOff className="w-4 h-4 text-[var(--warning-text)] shrink-0" />
           <h2 className="text-sm font-semibold">例外不可用日期</h2>
         </div>
         <p className="text-xs text-[var(--text-2)] leading-relaxed">
           添加休假、出差或全天封锁日后，冲突引擎将自动屏蔽当日全部可约时间槽。
         </p>
 
-        <form onSubmit={handleAddException} className="space-y-2.5">
-          <input
-            type="date"
-            value={newExcDate}
-            onChange={(e) => setNewExcDate(e.target.value)}
-            className="bk-input"
-            required
-          />
+        <form onSubmit={handleAddException} className="space-y-2.5 min-w-0">
+          <div className="min-w-0">
+            <input
+              type="date"
+              value={newExcDate}
+              onChange={(e) => setNewExcDate(e.target.value)}
+              className="bk-input"
+              required
+            />
+          </div>
           <input
             value={newExcReason}
             onChange={(e) => setNewExcReason(e.target.value)}
@@ -354,7 +356,7 @@ export function AvailabilityView() {
           <button
             type="submit"
             disabled={addingExc || !newExcDate}
-            className="w-full h-9 rounded-xl bg-[var(--fill-button)] text-xs font-semibold text-[var(--text)] bk-hover-fill disabled:opacity-50"
+            className="w-full h-10 md:h-8 px-4 rounded-[10px] md:rounded-lg bg-[var(--fill-button)] text-sm md:text-[13px] font-medium text-[var(--text)] bk-hover-fill disabled:opacity-50"
           >
             {addingExc ? '添加中…' : '添加封锁日'}
           </button>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   ArrowLeft,
   Calendar,
@@ -11,12 +11,12 @@ import {
   MapPin,
   Phone,
   RefreshCw,
-  User,
   Video,
   X,
   XCircle,
 } from 'lucide-react'
 import { CalendarPicker } from '@/components/CalendarPicker'
+import { UserAvatar } from '@/components/UserAvatar'
 import { bookingsApi } from '@/lib/api'
 import { useBackLayer } from '@/lib/back-intercept'
 import {
@@ -26,6 +26,7 @@ import {
   downloadDooTaskFile,
   openUserCardSafe,
   showToast,
+  useHydratedUsers,
 } from '@/lib/dootask'
 import { buildPublicManageUrl } from '@/lib/embed'
 import { holdDrawerCapsule } from '@/lib/host-layout'
@@ -60,6 +61,12 @@ export function BookingDetailDrawer({
   const [slots, setSlots] = useState<Array<TimeSlot>>([])
   const [loadingSlots, setLoadingSlots] = useState(false)
   const [selectedSlot, setSelectedSlot] = useState('')
+
+  const hostIds = useMemo(
+    () => (booking?.hostUserId ? [booking.hostUserId] : []),
+    [booking?.hostUserId],
+  )
+  const hydratedUsers = useHydratedUsers(hostIds)
 
   useBackLayer(open, onClose)
 
@@ -362,14 +369,34 @@ export function BookingDetailDrawer({
                     <span className="text-xs text-[var(--text-3)]">
                       接待人：
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => openUserCardSafe(booking.hostUserId)}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--fill)] text-xs font-medium text-[var(--text)] bk-hover-fill"
-                    >
-                      <User className="w-3.5 h-3.5 text-[var(--primary-text)]" />
-                      <span>{booking.hostUserName}</span>
-                    </button>
+                    {(() => {
+                      const hydrated = hydratedUsers.get(booking.hostUserId)
+                      const hostAvatar =
+                        hydrated?.avatar || booking.hostUserAvatar
+                      const hostName =
+                        (!booking.hostUserName ||
+                          /^用户#\d+$/.test(booking.hostUserName)) &&
+                        hydrated?.nickname
+                          ? hydrated.nickname
+                          : booking.hostUserName ||
+                            hydrated?.nickname ||
+                            `用户#${booking.hostUserId}`
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => openUserCardSafe(booking.hostUserId)}
+                          className="inline-flex items-center gap-1.5 pl-1 pr-2.5 py-0.5 rounded-full bg-[var(--fill)] text-xs font-medium text-[var(--text)] bk-hover-fill"
+                        >
+                          <UserAvatar
+                            userid={booking.hostUserId}
+                            name={hostName}
+                            avatar={hostAvatar}
+                            size={18}
+                          />
+                          <span>{hostName}</span>
+                        </button>
+                      )
+                    })()}
                   </div>
                 </div>
 
@@ -392,27 +419,27 @@ export function BookingDetailDrawer({
                         type="button"
                         disabled={acting}
                         onClick={handleComplete}
-                        className="h-8 px-3 rounded-lg bg-[var(--brand)] text-white text-xs font-medium inline-flex items-center gap-1.5 bk-hover-primary disabled:opacity-50"
+                        className="h-9 md:h-8 px-3 rounded-lg bg-[var(--brand)] text-white text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap bk-hover-primary disabled:opacity-50"
                       >
-                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                         确认完成
                       </button>
                       <button
                         type="button"
                         disabled={acting}
                         onClick={() => setRescheduling((v) => !v)}
-                        className="h-8 px-3 rounded-lg bg-[var(--fill-button)] text-xs font-medium inline-flex items-center gap-1.5 bk-hover-fill"
+                        className="h-9 md:h-8 px-3 rounded-lg bg-[var(--fill-button)] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap bk-hover-fill"
                       >
-                        <RefreshCw className="w-3.5 h-3.5" />
+                        <RefreshCw className="w-3.5 h-3.5 shrink-0" />
                         {rescheduling ? '收起改期' : '改期'}
                       </button>
                       <button
                         type="button"
                         disabled={acting}
                         onClick={handleCancel}
-                        className="h-8 px-3 rounded-lg bg-[var(--danger-soft)] text-[var(--danger-text)] text-xs font-medium inline-flex items-center gap-1.5"
+                        className="h-9 md:h-8 px-3 rounded-lg bg-[var(--danger-soft)] text-[var(--danger-text)] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap"
                       >
-                        <XCircle className="w-3.5 h-3.5" />
+                        <XCircle className="w-3.5 h-3.5 shrink-0" />
                         取消预约
                       </button>
                     </>
@@ -420,9 +447,9 @@ export function BookingDetailDrawer({
                   <button
                     type="button"
                     onClick={handleCreateTask}
-                    className="h-8 px-3 rounded-lg bg-[var(--primary-soft)] text-[var(--primary-text)] text-xs font-medium inline-flex items-center gap-1.5"
+                    className="h-9 md:h-8 px-3 rounded-lg bg-[var(--primary-soft)] text-[var(--primary-text)] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap"
                   >
-                    <ClipboardPlus className="w-3.5 h-3.5" />
+                    <ClipboardPlus className="w-3.5 h-3.5 shrink-0" />
                     创建跟进任务
                   </button>
                 </div>
@@ -471,7 +498,7 @@ export function BookingDetailDrawer({
                           type="button"
                           disabled={acting}
                           onClick={handleConfirmReschedule}
-                          className="w-full h-9 rounded-xl bg-[var(--brand)] text-white text-xs font-semibold bk-hover-primary disabled:opacity-50"
+                          className="w-full h-10 md:h-8 px-4 rounded-[10px] md:rounded-lg bg-[var(--brand)] text-white text-sm md:text-[13px] font-medium bk-hover-primary disabled:opacity-50"
                         >
                           确认改期至新时段
                         </button>
@@ -556,7 +583,7 @@ export function BookingDetailDrawer({
                     type="button"
                     disabled={savingNotes}
                     onClick={handleSaveNotes}
-                    className="h-8 px-4 rounded-lg bg-[var(--brand)] text-white text-xs font-medium bk-hover-primary disabled:opacity-50"
+                    className="h-10 md:h-8 px-4 rounded-[10px] md:rounded-lg bg-[var(--brand)] text-white text-sm md:text-[13px] font-medium whitespace-nowrap bk-hover-primary disabled:opacity-50"
                   >
                     {savingNotes ? '保存中…' : '保存备注'}
                   </button>

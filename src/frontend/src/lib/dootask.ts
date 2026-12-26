@@ -3,6 +3,7 @@ import {
   createElement,
   useContext,
   useEffect,
+  useMemo,
   useState,
 } from 'react'
 import { toast as sonnerToast } from 'sonner'
@@ -165,17 +166,29 @@ export function DooTaskProvider({
           }),
         )
 
+        const hostProfile = user
+          ? {
+              userid: Number(user.userid),
+              nickname: user.nickname,
+              email: user.email,
+              userimg: user.userimg,
+            }
+          : null
+        if (hostProfile && hostProfile.userid > 0) {
+          seedUserProfileCache([
+            {
+              userid: hostProfile.userid,
+              nickname: hostProfile.nickname || `用户#${hostProfile.userid}`,
+              email: hostProfile.email,
+              avatar: hostProfile.userimg,
+            },
+          ])
+        }
+
         setState({
           status: 'ready',
           hosted: true,
-          hostUser: user
-            ? {
-                userid: Number(user.userid),
-                nickname: user.nickname,
-                email: user.email,
-                userimg: user.userimg,
-              }
-            : null,
+          hostUser: hostProfile,
           theme: resolvedTheme,
         })
       } catch {
@@ -250,6 +263,173 @@ export async function confirmAction(options: {
   return window.confirm(`${options.title}\n\n${options.content}`)
 }
 
+const userProfileCache = new Map<number, UserLite>()
+const userFetchInflight = new Map<number, Promise<UserLite | undefined>>()
+
+export function seedUserProfileCache(users: Array<UserLite>): void {
+  for (const u of users) {
+    if (!u || !u.userid || u.userid <= 0) continue
+    const prev = userProfileCache.get(u.userid)
+    userProfileCache.set(u.userid, {
+      userid: u.userid,
+      nickname:
+        u.nickname && !/^用户#\d+$/.test(u.nickname)
+          ? u.nickname
+          : prev?.nickname || u.nickname || `用户#${u.userid}`,
+      email: u.email || prev?.email,
+      avatar: u.avatar || prev?.avatar,
+    })
+  }
+}
+
+export async function fetchDooTaskUsersByIds(
+  ids: Array<number>,
+): Promise<Map<number, UserLite>> {
+  const uniqueIds = Array.from(
+    new Set(ids.map((n) => Number(n)).filter((n) => Number.isFinite(n) && n > 0)),
+  )
+  const result = new Map<number, UserLite>()
+  if (uniqueIds.length === 0) return result
+
+  const missing: Array<number> = []
+  const pendingPromises: Array<Promise<UserLite | undefined>> = []
+
+  for (const id of uniqueIds) {
+    const cached = userProfileCache.get(id)
+    if (cached && cached.avatar) {
+      result.set(id, cached)
+      continue
+    }
+    const inflight = userFetchInflight.get(id)
+    if (inflight) {
+      pendingPromises.push(inflight)
+      continue
+    }
+    missing.push(id)
+  }
+
+  if (missing.length > 0) {
+    const batchPromise = (async () => {
+      const tools = await getHostedTools()
+      const fetched = new Map<number, UserLite>()
+      if (tools) {
+        let profiles: Array<{
+          userid: number
+          nickname?: string
+          email?: string
+          userimg?: string
+        }> = []
+        try {
+          profiles = await tools.fetchUsers(missing)
+        } catch {
+          profiles = []
+        }
+        if (profiles.length === 0) {
+          try {
+            const raw = await tools.request<{
+              data?: Array<{
+                userid: number
+                nickname?: string
+                email?: string
+                userimg?: string
+              }>
+            }>('/api/users/basic', {
+              method: 'GET',
+              data: { userid: missing },
+            })
+            if (Array.isArray(raw)) {
+              profiles = raw
+            } else if (Array.isArray(raw?.data)) {
+              profiles = raw.data
+            }
+          } catch {
+            // ignore fallback failure
+          }
+        }
+        for (const p of profiles) {
+          const uid = Number(p.userid)
+          if (uid > 0) {
+            const item: UserLite = {
+              userid: uid,
+              nickname: p.nickname || `用户#${uid}`,
+              email: p.email,
+              avatar: p.userimg,
+            }
+            fetched.set(uid, item)
+          }
+        }
+      }
+      for (const id of missing) {
+        const item = fetched.get(id)
+        if (item) {
+          seedUserProfileCache([item])
+        } else if (!userProfileCache.has(id)) {
+          userProfileCache.set(id, { userid: id, nickname: `用户#${id}` })
+        }
+      }
+      return fetched
+    })()
+
+    for (const id of missing) {
+      const p = batchPromise
+        .then((m) => m.get(id) ?? userProfileCache.get(id))
+        .finally(() => {
+          userFetchInflight.delete(id)
+        })
+      userFetchInflight.set(id, p)
+      pendingPromises.push(p)
+    }
+  }
+
+  if (pendingPromises.length > 0) {
+    await Promise.all(pendingPromises)
+  }
+
+  for (const id of uniqueIds) {
+    const cached = userProfileCache.get(id)
+    if (cached) result.set(id, cached)
+  }
+  return result
+}
+
+export function useHydratedUsers(
+  ids: Array<number>,
+): Map<number, UserLite> {
+  const key = useMemo(() => {
+    const unique = Array.from(
+      new Set(ids.map((n) => Number(n)).filter((n) => Number.isFinite(n) && n > 0)),
+    ).sort((a, b) => a - b)
+    return unique.join(',')
+  }, [ids])
+
+  const [profiles, setProfiles] = useState<Map<number, UserLite>>(() => {
+    const init = new Map<number, UserLite>()
+    if (!key) return init
+    for (const part of key.split(',')) {
+      const id = Number(part)
+      const cached = userProfileCache.get(id)
+      if (cached) init.set(id, cached)
+    }
+    return init
+  })
+
+  useEffect(() => {
+    if (!key) return
+    let cancelled = false
+    const parsedIds = key.split(',').map((s) => Number(s))
+    void fetchDooTaskUsersByIds(parsedIds).then((map) => {
+      if (!cancelled) {
+        setProfiles(new Map(map))
+      }
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [key])
+
+  return profiles
+}
+
 export async function pickDooTaskUsers(options?: {
   selected?: Array<number>
   max?: number
@@ -263,15 +443,14 @@ export async function pickDooTaskUsers(options?: {
     })
     const ids = (res.users ?? []).map((id) => Number(id)).filter((n) => n > 0)
     if (ids.length === 0) return []
-    const profiles = await tools.fetchUsers(ids).catch(() => [])
-    const map = new Map(profiles.map((u) => [Number(u.userid), u]))
+    const map = await fetchDooTaskUsersByIds(ids)
     return ids.map((id) => {
       const u = map.get(id)
       return {
         userid: id,
         nickname: u?.nickname || `用户#${id}`,
         email: u?.email,
-        avatar: u?.userimg,
+        avatar: u?.avatar,
       }
     })
   } catch {
@@ -290,6 +469,28 @@ export async function openUserCardSafe(userid: number): Promise<void> {
   }
 }
 
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
+/**
+ * 将纯文本多行内容转换为 DooTask 任务描述安全 HTML 段落（每行包 `<p>...</p>`，防 XSS）。
+ */
+export function textToSafeTaskHtml(text: string): string {
+  const normalized = text.replace(/\r\n?/g, '\n')
+  return normalized
+    .split('\n')
+    .map((line) =>
+      line.trim() === '' ? '<p><br></p>' : `<p>${escapeHtml(line)}</p>`,
+    )
+    .join('')
+}
+
 export async function createFollowUpTaskSafe(params: {
   name: string
   content: string
@@ -303,7 +504,7 @@ export async function createFollowUpTaskSafe(params: {
   try {
     await tools.addTask({
       name: params.name,
-      content: params.content,
+      content: textToSafeTaskHtml(params.content),
       owner: params.owner,
     })
     return true
