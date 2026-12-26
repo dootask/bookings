@@ -760,7 +760,7 @@ pub fn build_ics_content(
   let lines : Array[String] = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//DooTask//Bookings 0.1.0//CN",
+    "PRODID:-//DooTask//Bookings \{APP_VERSION}//CN",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     "BEGIN:VEVENT",

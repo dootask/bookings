@@ -1,4 +1,4 @@
-import { getAppTokenSafe } from '@/lib/dootask'
+import { clearAppTokenCache, getAppTokenSafe } from '@/lib/dootask'
 import type {
   AssignmentMode,
   AuthUser,
@@ -30,8 +30,13 @@ export class ApiError extends Error {
   }
 }
 
-async function authFetch<T>(path: string, init?: RequestInit): Promise<T> {
-  const token = await getAppTokenSafe()
+async function authFetch<T>(
+  path: string,
+  init?: RequestInit,
+  tokenOverride?: string | null,
+): Promise<T> {
+  const token =
+    tokenOverride !== undefined ? tokenOverride : await getAppTokenSafe()
   const headers = new Headers(init?.headers)
   if (token) {
     headers.set('Authorization', `Bearer ${token}`)
@@ -46,6 +51,9 @@ async function authFetch<T>(path: string, init?: RequestInit): Promise<T> {
     code?: string
   } & T
   if (!res.ok) {
+    if (res.status === 401) {
+      clearAppTokenCache()
+    }
     throw new ApiError(
       data.message || data.error || `请求失败 (${res.status})`,
       res.status,
@@ -78,22 +86,25 @@ async function publicFetch<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const bookingsApi = {
   // ---- Internal ----
-  getMe: () =>
+  getMe: (token?: string | null) =>
     authFetch<{
       user: AuthUser
       kpi: BookingsKpi
       counts: BookingTabCounts
       defaultTimezone: string
       botReady: boolean
-    }>('/me'),
+    }>('/me', undefined, token),
 
-  listBookings: (params: {
-    tab?: string
-    scope?: string
-    eventTypeId?: string
-    kpiFilter?: string
-    keyword?: string
-  }) => {
+  listBookings: (
+    params: {
+      tab?: string
+      scope?: string
+      eventTypeId?: string
+      kpiFilter?: string
+      keyword?: string
+    },
+    token?: string | null,
+  ) => {
     const qs = new URLSearchParams()
     if (params.tab) qs.set('tab', params.tab)
     if (params.scope) qs.set('scope', params.scope)
@@ -108,7 +119,7 @@ export const bookingsApi = {
       items: Array<Booking>
       kpi: BookingsKpi
       counts: BookingTabCounts
-    }>(`/bookings?${qs.toString()}`)
+    }>(`/bookings?${qs.toString()}`, undefined, token)
   },
 
   getBooking: (id: string) =>
@@ -162,8 +173,8 @@ export const bookingsApi = {
       body: JSON.stringify(params),
     }),
 
-  listEventTypes: () =>
-    authFetch<{ items: Array<EventType> }>('/event-types'),
+  listEventTypes: (token?: string | null) =>
+    authFetch<{ items: Array<EventType> }>('/event-types', undefined, token),
 
   createEventType: (payload: {
     slug: string

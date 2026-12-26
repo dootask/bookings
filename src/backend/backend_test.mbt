@@ -821,3 +821,58 @@ async test "internal CRUD: event-types update/delete, availability save/exceptio
     assert_eq(r_de.code, 200)
   })
 }
+
+///|
+async test "router serves pre-compressed .br and .gz static assets with Vary header" {
+  let tmp = @fs.tmpdir(prefix="bookings_br_test_")
+  defer (@fs.rmdir(tmp, recursive=true, allow_missing=true) catch { _ => () })
+  let sdir = "\{tmp}/public"
+  @fs.mkdir("\{sdir}/assets", permission=0o755, recursive=true, allow_exist=true)
+  @fs.write_file("\{sdir}/index.html", "<!doctype html><html><body>SPA</body></html>")
+  @fs.write_file("\{sdir}/index.html.br", "INDEX_BR")
+  @fs.write_file("\{sdir}/assets/main.js", "console.log('raw');")
+  @fs.write_file("\{sdir}/assets/main.js.br", "MAIN_BR")
+  @fs.write_file("\{sdir}/assets/main.js.gz", "MAIN_GZ")
+
+  with_test_server(skip_seed=true, static_dir=sdir, (_app, base_url, _sent) => {
+    let h_br : Map[@http.CaseInsensitiveString, String] = Map([])
+    h_br[@http.CaseInsensitiveString("Accept-Encoding")] = "gzip, deflate, br"
+    let (r_br, b_br) = @http.get("\{base_url}/apps/bookings/assets/main.js", headers=h_br)
+    assert_eq(r_br.code, 200)
+    assert_eq(b_br.text(), "MAIN_BR")
+    assert_eq(
+      r_br.headers.get(@http.CaseInsensitiveString("Content-Encoding")),
+      Some("br"),
+    )
+    assert_eq(
+      r_br.headers.get(@http.CaseInsensitiveString("Vary")),
+      Some("Accept-Encoding"),
+    )
+    assert_eq(
+      r_br.headers.get(@http.CaseInsensitiveString("Content-Type")),
+      Some("application/javascript; charset=utf-8"),
+    )
+
+    let h_gz : Map[@http.CaseInsensitiveString, String] = Map([])
+    h_gz[@http.CaseInsensitiveString("Accept-Encoding")] = "gzip"
+    let (r_gz, b_gz) = @http.get("\{base_url}/assets/main.js", headers=h_gz)
+    assert_eq(r_gz.code, 200)
+    assert_eq(b_gz.text(), "MAIN_GZ")
+    assert_eq(
+      r_gz.headers.get(@http.CaseInsensitiveString("Content-Encoding")),
+      Some("gzip"),
+    )
+
+    let (r_idx, b_idx) = @http.get("\{base_url}/apps/bookings/", headers=h_br)
+    assert_eq(r_idx.code, 200)
+    assert_eq(b_idx.text(), "INDEX_BR")
+    assert_eq(
+      r_idx.headers.get(@http.CaseInsensitiveString("Content-Encoding")),
+      Some("br"),
+    )
+    assert_eq(
+      r_idx.headers.get(@http.CaseInsensitiveString("Vary")),
+      Some("Accept-Encoding"),
+    )
+  })
+}

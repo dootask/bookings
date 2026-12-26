@@ -8,7 +8,6 @@ import {
   QrCode,
   X,
 } from 'lucide-react'
-import QRCode from 'qrcode'
 import { AppSelect } from '@/components/AppSelect'
 import { useBackLayer } from '@/lib/back-intercept'
 import { copyToClipboard, showToast } from '@/lib/dootask'
@@ -80,7 +79,11 @@ export function ShareEmbedModal({
       return
     }
     let cancelled = false
-    QRCode.toDataURL(publicUrl, { width: 192, margin: 1 })
+    import('qrcode')
+      .then((mod) => {
+        const QRCode = mod.default ?? mod
+        return QRCode.toDataURL(publicUrl, { width: 192, margin: 1 })
+      })
       .then((url) => {
         if (!cancelled) setQrDataUrl(url)
       })

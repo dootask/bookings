@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   CalendarClock,
   Clock,
@@ -20,24 +20,19 @@ import {
   Video,
 } from 'lucide-react'
 import { AppSelect } from '@/components/AppSelect'
-import { AvailabilityView } from '@/components/AvailabilityView'
-import { BookingDetailDrawer } from '@/components/BookingDetailDrawer'
-import { EventTypeEditorDrawer } from '@/components/EventTypeEditorDrawer'
-import { ShareEmbedModal } from '@/components/ShareEmbedModal'
 import { UserAvatar } from '@/components/UserAvatar'
 import { ApiError, bookingsApi } from '@/lib/api'
 import {
   confirmAction,
   copyToClipboard,
   downloadDooTaskFile,
+  getAppTokenSafe,
   openUserCardSafe,
   seedUserProfileCache,
   showToast,
-  useDooTask,
   useHydratedUsers,
 } from '@/lib/dootask'
 import { buildPublicBookingUrl } from '@/lib/embed'
-import { buildBookingsXlsxBase64 } from '@/lib/export'
 import { useI18n } from '@/lib/i18n'
 import { formatBookingTimeRange } from '@/lib/slots'
 import type {
@@ -48,17 +43,42 @@ import type {
   EventType,
 } from '@/lib/types'
 
+const AvailabilityView = lazy(() =>
+  import('@/components/AvailabilityView').then((m) => ({
+    default: m.AvailabilityView,
+  })),
+)
+
+const BookingDetailDrawer = lazy(() =>
+  import('@/components/BookingDetailDrawer').then((m) => ({
+    default: m.BookingDetailDrawer,
+  })),
+)
+
+const EventTypeEditorDrawer = lazy(() =>
+  import('@/components/EventTypeEditorDrawer').then((m) => ({
+    default: m.EventTypeEditorDrawer,
+  })),
+)
+
+const ShareEmbedModal = lazy(() =>
+  import('@/components/ShareEmbedModal').then((m) => ({
+    default: m.ShareEmbedModal,
+  })),
+)
+
 type MainTab = 'bookings' | 'event-types' | 'availability'
 type StatusTab = 'upcoming' | 'completed' | 'cancelled' | 'all'
 type KpiFilter = 'all' | 'today' | 'next7' | 'month' | 'cancelled'
 
 export function BookingsWorkbench() {
-  const { status: hostStatus } = useDooTask()
   const { t } = useI18n()
 
   const [activeTab, setActiveTab] = useState<MainTab>('bookings')
   const [user, setUser] = useState<AuthUser | null>(null)
   const [authBlocked, setAuthBlocked] = useState(false)
+  const [bootstrapped, setBootstrapped] = useState(false)
+  const lastFetchedFilterKeyRef = useRef<string>('')
 
   // Bookings state
   const [bookings, setBookings] = useState<Array<Booking>>([])
@@ -90,11 +110,30 @@ export function BookingsWorkbench() {
   const [loadingEvents, setLoadingEvents] = useState(true)
   const [hasLoadedEvents, setHasLoadedEvents] = useState(false)
 
-  // Drawers & Modals
+  // Drawers & Modals (lazy-mounted on first open so exit animations stay intact)
   const [detailBookingId, setDetailBookingId] = useState<string | null>(null)
+  const [hasOpenedDetail, setHasOpenedDetail] = useState(false)
   const [editorOpen, setEditorOpen] = useState(false)
+  const [hasOpenedEditor, setHasOpenedEditor] = useState(false)
   const [editingEvent, setEditingEvent] = useState<EventType | null>(null)
   const [shareEvent, setShareEvent] = useState<EventType | null>(null)
+  const [hasOpenedShare, setHasOpenedShare] = useState(false)
+
+  const openDetailDrawer = useCallback((bookingId: string) => {
+    setHasOpenedDetail(true)
+    setDetailBookingId(bookingId)
+  }, [])
+
+  const openEventEditor = useCallback((ev: EventType | null) => {
+    setHasOpenedEditor(true)
+    setEditingEvent(ev)
+    setEditorOpen(true)
+  }, [])
+
+  const openShareModal = useCallback((ev: EventType) => {
+    setHasOpenedShare(true)
+    setShareEvent(ev)
+  }, [])
 
   // 消费机器人卡片 .open-micro-app 深链 ?bookingId=... 并立即 replaceState 清除（保留 theme / lang）
   useEffect(() => {
@@ -102,18 +141,28 @@ export function BookingsWorkbench() {
     const url = new URL(window.location.href)
     const targetBookingId = url.searchParams.get('bookingId')
     if (targetBookingId) {
-      setDetailBookingId(targetBookingId)
+      openDetailDrawer(targetBookingId)
       url.searchParams.delete('bookingId')
       window.history.replaceState(null, '', url.pathname + url.search + url.hash)
     }
-  }, [])
+  }, [openDetailDrawer])
 
   const loadBootstrap = useCallback(async () => {
     try {
-      const [meRes, evRes] = await Promise.all([
-        bookingsApi.getMe(),
-        bookingsApi.listEventTypes(),
+      const token = await getAppTokenSafe()
+      const [meRes, bookingsRes, evRes] = await Promise.all([
+        bookingsApi.getMe(token),
+        bookingsApi.listBookings({ tab: 'upcoming' }, token),
+        bookingsApi.listEventTypes(token),
       ])
+      const resolvedScope: 'all' | 'mine' = meRes.user.isAdmin ? 'all' : 'mine'
+      lastFetchedFilterKeyRef.current = JSON.stringify({
+        statusTab: 'upcoming',
+        scopeFilter: resolvedScope,
+        eventTypeFilter: 'all',
+        kpiFilter: 'all',
+        keyword: '',
+      })
       setAuthBlocked(false)
       setUser(meRes.user)
       seedUserProfileCache([
@@ -124,11 +173,14 @@ export function BookingsWorkbench() {
           avatar: meRes.user.avatar,
         },
       ])
-      setKpi(meRes.kpi)
-      setCounts(meRes.counts)
-      setScopeFilter(meRes.user.isAdmin ? 'all' : 'mine')
+      setScopeFilter(resolvedScope)
+      setBookings(bookingsRes.items)
+      setKpi(bookingsRes.kpi)
+      setCounts(bookingsRes.counts)
+      setHasLoadedBookings(true)
       setEventTypes(evRes.items)
       setHasLoadedEvents(true)
+      setBootstrapped(true)
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) {
         setAuthBlocked(true)
@@ -136,6 +188,7 @@ export function BookingsWorkbench() {
         await showToast('error', (e as Error).message)
       }
     } finally {
+      setLoadingBookings(false)
       setLoadingEvents(false)
     }
   }, [])
@@ -181,19 +234,37 @@ export function BookingsWorkbench() {
   }, [authBlocked])
 
   useEffect(() => {
-    if (hostStatus === 'loading') return
     void loadBootstrap()
-  }, [hostStatus, loadBootstrap])
+  }, [loadBootstrap])
+
+  const filterKey = useMemo(
+    () =>
+      JSON.stringify({
+        statusTab,
+        scopeFilter,
+        eventTypeFilter,
+        kpiFilter,
+        keyword: keyword.trim(),
+      }),
+    [statusTab, scopeFilter, eventTypeFilter, kpiFilter, keyword],
+  )
 
   useEffect(() => {
-    if (hostStatus === 'loading' || authBlocked || activeTab !== 'bookings') {
+    if (!bootstrapped || authBlocked || activeTab !== 'bookings') {
       return
     }
-    const timer = setTimeout(() => {
-      void loadBookings()
-    }, 100)
+    if (lastFetchedFilterKeyRef.current === filterKey) {
+      return
+    }
+    const timer = setTimeout(
+      () => {
+        lastFetchedFilterKeyRef.current = filterKey
+        void loadBookings()
+      },
+      keyword.trim() ? 120 : 0,
+    )
     return () => clearTimeout(timer)
-  }, [hostStatus, authBlocked, activeTab, loadBookings])
+  }, [bootstrapped, authBlocked, activeTab, filterKey, keyword, loadBookings])
 
   const activeFilterCount = useMemo(() => {
     let c = 0
@@ -242,7 +313,8 @@ export function BookingsWorkbench() {
       const items = latest.items
       const dateStr = new Date().toISOString().slice(0, 10)
       const filename = `bookings-${dateStr}.xlsx`
-      const contentBase64 = buildBookingsXlsxBase64(items)
+      const { buildBookingsXlsxBase64 } = await import('@/lib/export')
+      const contentBase64 = await buildBookingsXlsxBase64(items)
       const res = await bookingsApi.createExport({
         filename,
         contentBase64,
@@ -403,10 +475,7 @@ export function BookingsWorkbench() {
         {!authBlocked && (
           <button
             type="button"
-            onClick={() => {
-              setEditingEvent(null)
-              setEditorOpen(true)
-            }}
+            onClick={() => openEventEditor(null)}
             className="h-[var(--capsule-height,30px)] md:h-8 px-2.5 sm:px-3.5 rounded-full bg-primary text-primary-foreground text-[13px] font-medium inline-flex items-center justify-center gap-1 sm:gap-1.5 shrink-0 bk-hover-primary whitespace-nowrap"
           >
             <Plus className="w-3.5 h-3.5 shrink-0" />
@@ -467,7 +536,16 @@ export function BookingsWorkbench() {
             </div>
           </div>
         ) : activeTab === 'availability' ? (
-          <AvailabilityView />
+          <Suspense
+            fallback={
+              <div className="space-y-3">
+                <div className="rounded-2xl bg-[var(--block)] h-28 animate-pulse" />
+                <div className="rounded-2xl bg-[var(--block)] h-64 animate-pulse" />
+              </div>
+            }
+          >
+            <AvailabilityView />
+          </Suspense>
         ) : activeTab === 'event-types' ? (
           /* Tab 2: 预约类型 */
           <div className="space-y-3">
@@ -489,10 +567,7 @@ export function BookingsWorkbench() {
                 </p>
                 <button
                   type="button"
-                  onClick={() => {
-                    setEditingEvent(null)
-                    setEditorOpen(true)
-                  }}
+                  onClick={() => openEventEditor(null)}
                   className="mt-2 h-8 px-4 rounded-full bg-primary text-primary-foreground text-xs font-medium inline-flex items-center gap-1 bk-hover-primary"
                 >
                   <Plus className="w-3.5 h-3.5" />
@@ -588,7 +663,7 @@ export function BookingsWorkbench() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => setShareEvent(ev)}
+                          onClick={() => openShareModal(ev)}
                           className="h-8 px-2.5 rounded-lg bg-[var(--primary-soft)] text-[var(--primary-text)] text-xs font-medium inline-flex items-center gap-1 whitespace-nowrap shrink-0 hover:bg-[var(--primary-soft-hover)] transition-colors"
                         >
                           <Share2 className="w-3 h-3 shrink-0" />
@@ -599,10 +674,7 @@ export function BookingsWorkbench() {
                       <div className="flex items-center gap-1">
                         <button
                           type="button"
-                          onClick={() => {
-                            setEditingEvent(ev)
-                            setEditorOpen(true)
-                          }}
+                          onClick={() => openEventEditor(ev)}
                           className="w-7 h-7 rounded-lg flex items-center justify-center text-[var(--text-2)] bk-hover-fill"
                           title={t.edit}
                         >
@@ -861,7 +933,7 @@ export function BookingsWorkbench() {
                         return (
                           <tr
                             key={b.id}
-                            onClick={() => setDetailBookingId(b.id)}
+                            onClick={() => openDetailDrawer(b.id)}
                             className="cursor-pointer transition-colors bk-hover-fill"
                           >
                             <td className="py-3 px-4 whitespace-nowrap">
@@ -956,7 +1028,7 @@ export function BookingsWorkbench() {
                     return (
                       <div
                         key={b.id}
-                        onClick={() => setDetailBookingId(b.id)}
+                        onClick={() => openDetailDrawer(b.id)}
                         className="rounded-2xl bg-[var(--block)] p-3.5 space-y-2.5 active:opacity-80"
                       >
                         <div className="flex items-start justify-between gap-2">
@@ -1029,31 +1101,43 @@ export function BookingsWorkbench() {
         )}
       </main>
 
-      {/* Modals & Drawers */}
-      <BookingDetailDrawer
-        bookingId={detailBookingId}
-        onClose={() => setDetailBookingId(null)}
-        onChanged={() => {
-          void loadBookings()
-          void loadEventTypes()
-        }}
-      />
+      {/* Modals & Drawers (lazy-loaded on demand) */}
+      {hasOpenedDetail && (
+        <Suspense fallback={null}>
+          <BookingDetailDrawer
+            bookingId={detailBookingId}
+            onClose={() => setDetailBookingId(null)}
+            onChanged={() => {
+              void loadBookings()
+              void loadEventTypes()
+            }}
+          />
+        </Suspense>
+      )}
 
-      <EventTypeEditorDrawer
-        open={editorOpen}
-        eventType={editingEvent}
-        currentUser={user}
-        onClose={() => setEditorOpen(false)}
-        onSaved={() => {
-          void loadEventTypes()
-        }}
-      />
+      {hasOpenedEditor && (
+        <Suspense fallback={null}>
+          <EventTypeEditorDrawer
+            open={editorOpen}
+            eventType={editingEvent}
+            currentUser={user}
+            onClose={() => setEditorOpen(false)}
+            onSaved={() => {
+              void loadEventTypes()
+            }}
+          />
+        </Suspense>
+      )}
 
-      <ShareEmbedModal
-        open={Boolean(shareEvent)}
-        eventType={shareEvent}
-        onClose={() => setShareEvent(null)}
-      />
+      {hasOpenedShare && (
+        <Suspense fallback={null}>
+          <ShareEmbedModal
+            open={Boolean(shareEvent)}
+            eventType={shareEvent}
+            onClose={() => setShareEvent(null)}
+          />
+        </Suspense>
+      )}
 
       {/* Keep Globe imported cleanly for empty/public cues */}
       <span className="hidden" aria-hidden="true">

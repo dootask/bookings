@@ -1,4 +1,3 @@
-import * as XLSX from 'xlsx'
 import { formatBookingTimeRange } from '@/lib/slots'
 import type { Booking, BookingStatus, MeetingType } from '@/lib/types'
 
@@ -41,7 +40,10 @@ const MEETING_LABEL: Record<MeetingType, string> = {
  * - 工作表 2「预约类型汇总」
  * 自动按中英文字符宽度计算 !cols 列宽。
  */
-export function buildBookingsXlsxBase64(bookings: Array<Booking>): string {
+export async function buildBookingsXlsxBase64(
+  bookings: Array<Booking>,
+): Promise<string> {
+  const XLSX = await import('xlsx')
   const detailAoa: Array<Array<string | number>> = [
     [
       '预约编号',
