@@ -352,7 +352,7 @@ export function BookingsWorkbench() {
     <div className="min-h-screen w-full flex flex-col bg-transparent text-[var(--text)] overflow-x-hidden">
       {/* Immersive Transparent Header aligned with host capsule */}
       <header className="bk-app-header bg-transparent">
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex min-w-0 items-center gap-2">
           <div className="h-7 w-7 rounded-lg bg-primary text-primary-foreground inline-flex items-center justify-center shrink-0">
             <CalendarClock className="w-4 h-4" />
           </div>
@@ -418,8 +418,8 @@ export function BookingsWorkbench() {
 
       {/* Mobile Primary Tabs Segmented Pill Track (transparent outer wrapper) */}
       {!authBlocked && (
-        <div className="md:hidden px-4 pb-1.5 flex items-center bg-transparent">
-          <div className="w-full inline-flex items-center gap-0.5 rounded-xl bg-muted/80 p-0.5 border border-border/40">
+        <div className="shrink-0 bg-transparent px-4 pt-0 pb-3 md:hidden">
+          <div className="flex w-full items-center gap-0.5 rounded-xl bg-muted/80 p-0.5 border border-border/40">
             {tabs.map((tab) => (
               <button
                 key={tab.id}
@@ -444,9 +444,9 @@ export function BookingsWorkbench() {
       )}
 
       {/* Main Content */}
-      <main className="flex-1 px-4 md:px-6 pt-4 pb-6 bk-safe-bottom max-w-6xl w-full mx-auto space-y-3.5">
+      <main className="flex-1 w-full px-4 pt-0 pb-6 bk-safe-bottom md:px-6 md:pt-4 space-y-3.5">
         {authBlocked ? (
-          <div className="rounded-2xl bg-[var(--block)] p-10 text-center space-y-3 max-w-lg mx-auto mt-8">
+          <div className="rounded-2xl bg-[var(--block)] p-10 text-center space-y-3 max-w-lg mx-auto">
             <div className="w-12 h-12 rounded-2xl bg-[var(--primary-soft)] text-[var(--primary-text)] flex items-center justify-center mx-auto">
               <Lock className="w-6 h-6" />
             </div>
