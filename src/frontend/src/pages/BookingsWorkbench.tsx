@@ -425,7 +425,7 @@ export function BookingsWorkbench() {
       {/* Immersive Transparent Header aligned with host capsule */}
       <header className="bk-app-header bg-transparent">
         <div className="flex min-w-0 items-center gap-2">
-          <div className="h-7 w-7 rounded-lg bg-primary text-primary-foreground inline-flex items-center justify-center shrink-0">
+          <div className="h-7 w-7 rounded-lg text-white inline-flex items-center justify-center shrink-0 shadow-xs" style={{ backgroundColor: '#84C56A' }}>
             <CalendarClock className="w-4 h-4" />
           </div>
           <h1 className="text-[15px] font-semibold tracking-tight text-foreground truncate">

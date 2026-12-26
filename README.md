@@ -1,10 +1,38 @@
-# Bookings
+# Bookings & Scheduling
 
-External scheduling & appointment booking hub for DooTask (a self-hosted Cal.com / Calendly alternative for sales demos, HR interviews, technical support, and 1-on-1 consultations).
+Eliminate back-and-forth scheduling emails. Share booking links so clients, candidates, or partners pick open slots effortlessly.
+
+<!-- github-only-start -->
+![Bookings & Scheduling Preview](docs/preview.png)
+<!-- github-only-end -->
 
 ## Key Features
 
-- **Event Types & Round-Robin Assignment**: Configure multiple booking types with custom slugs, durations (15/30/45/60/90 min), before/after buffers, daily limits, minimum notice hours, meeting channels (online link, phone, in-person), custom intake questions, and individual or automatic least-loaded round-robin host assignment.
-- **Availability & Conflict Engine**: Configure weekly working hours and holiday/blocked date exceptions per member. Automatic conflict detection excludes existing bookings, buffers, and unavailable dates with timezone support (default `Asia/Shanghai`).
-- **Guest Public Booking & Self-Service Management**: Login-free booking links (`/apps/bookings/b/<slug>`), transactional anti-double-booking protection, private management tokens (`/apps/bookings/manage/<token>`) for rescheduling/cancellation, standard `.ics` calendar downloads, and full `?embed=1` transparent iframe embedding with QR code & embed code generator.
-- **DooTask Native Integration**: KPI overview dashboard, bot notification cards with deep links on create/reschedule/cancel, automated 15-minute pre-meeting bot reminders, one-click follow-up task creation (`addTask`), user profile cards (`openUserCard`), and two-sheet `.xlsx` Excel export.
+- **Custom Event Types**: Configure demos, interviews, or consultations with custom durations and buffer times.
+- **Conflict Prevention & Round-Robin**: Automatically block busy slots and distribute team bookings fairly.
+- **Public Booking Pages & Embeds**: Share standalone booking links or embed scheduling widgets into your site.
+- **Calendar Invites & Bot Alerts**: Export calendar invites and alert hosts instantly in DooTask upon booking.
+- **Booking Ledger & Export**: Track upcoming, completed, and canceled appointments with Excel export.
+
+## Ideal For
+
+- Sales & Presales: product demo bookings and discovery calls
+- Recruiting: self-service interview scheduling for candidates
+- Customer Success: onboarding sessions and periodic account reviews
+
+## Quick Start
+
+1. Set your weekly availability and create one or more Event Types.
+2. Share your public booking link or embed it directly on your website.
+3. Once booked, the slot locks automatically and notifies the assigned host in DooTask.
+
+<!-- github-only-start -->
+---
+
+## About DooTask
+
+This plugin is built for **[DooTask](https://github.com/kuaifan/dootask)**, an open-source project collaboration and team messaging platform. Install it with one click from the DooTask App Store.
+
+- Main Repository: [https://github.com/kuaifan/dootask](https://github.com/kuaifan/dootask)
+- Website: [https://www.dootask.com](https://www.dootask.com)
+<!-- github-only-end -->
