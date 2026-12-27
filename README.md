@@ -3,7 +3,10 @@
 Eliminate back-and-forth scheduling emails. Share booking links so clients, candidates, or partners pick open slots effortlessly.
 
 <!-- github-only-start -->
-![Bookings & Scheduling Preview](docs/preview.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
+  <img alt="Bookings & Scheduling Preview" src="docs/preview.png">
+</picture>
 <!-- github-only-end -->
 
 ## Key Features

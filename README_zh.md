@@ -3,7 +3,10 @@
 无需反复发消息确认档期，一键分享专属预约页，让客户、候选人或合作方在您的空闲时段内自助预约会议。
 
 <!-- github-only-start -->
-![预约排期中心界面预览](docs/preview.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview_dark.png">
+  <img alt="预约排期中心界面预览" src="docs/preview.png">
+</picture>
 <!-- github-only-end -->
 
 ## 核心功能
