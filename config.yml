@@ -2,8 +2,8 @@ name:
   en: Bookings
   zh: 预约排期中心
 description:
-  en: External appointment scheduling with event types, round-robin routing, public booking links, and calendar sync.
-  zh: 对外预约与排期中心，支持轮询分配、防冲突公开预约页及日历提醒。
+  en: Share a public link so clients or candidates pick open slots, with conflict checks and fair team routing.
+  zh: 发个链接让客户或候选人自己挑空档，自动防撞单，多人团队还能轮询分单。
 author: kuaifan
 website: https://www.dootask.com/
 github: https://github.com/dootask/bookings
