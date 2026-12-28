@@ -64,7 +64,7 @@ export function ShareEmbedModal({
   const origin =
     typeof window !== 'undefined'
       ? window.location.origin
-      : 'https://dootask.local'
+      : 'https://workspace.example.com'
   const publicUrl = active ? buildPublicBookingUrl(origin, active.slug) : ''
   const iframeCode = active
     ? buildEmbedIframeCode(origin, active.slug, {
@@ -316,9 +316,7 @@ export function ShareEmbedModal({
                   {iframeCode}
                 </pre>
                 <p className="text-[11px] text-[var(--text-3)] leading-relaxed">
-                  嵌入页自动通过 postMessage 发送{' '}
-                  <code>dootask:bookings:resize</code>（高度同步）与{' '}
-                  <code>dootask:bookings:booked</code>（预约成功事件）。
+                  嵌入页自动通过 postMessage 向父页面同步内容高度与预约成功事件。
                 </p>
               </div>
             </div>

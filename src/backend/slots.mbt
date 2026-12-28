@@ -760,11 +760,11 @@ pub fn build_ics_content(
   let lines : Array[String] = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//DooTask//Bookings \{APP_VERSION}//CN",
+    "PRODID:-//Bookings//Calendar \{APP_VERSION}//CN",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     "BEGIN:VEVENT",
-    "UID:\{booking.booking_code}@bookings.dootask.local",
+    "UID:\{booking.booking_code}@bookings.local",
     "DTSTAMP:\{dt_stamp}",
     "DTSTART:\{dt_start}",
     "DTEND:\{dt_end}",

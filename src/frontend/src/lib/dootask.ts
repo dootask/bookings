@@ -518,7 +518,7 @@ export async function createFollowUpTaskSafe(params: {
 }): Promise<boolean> {
   const tools = await getHostedTools()
   if (!tools) {
-    await showToast('info', '请在 DooTask 内使用一键创建跟进任务')
+    await showToast('info', '请在工作台内使用一键创建跟进任务')
     return false
   }
   try {

@@ -428,11 +428,11 @@ export function buildIcsContent(
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//DooTask//Bookings 0.1.0//CN',
+    'PRODID:-//Bookings//Calendar 0.1.0//CN',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     'BEGIN:VEVENT',
-    `UID:${booking.bookingCode}@bookings.dootask.local`,
+    `UID:${booking.bookingCode}@bookings.local`,
     `DTSTAMP:${nowUtc}`,
     `DTSTART:${dtStart}`,
     `DTEND:${dtEnd}`,

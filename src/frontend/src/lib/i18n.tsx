@@ -94,8 +94,8 @@ const ZH = {
   confirmCancelBooking: '确认取消预约',
   cancelReasonPlaceholder: '选填：取消原因（将同步通知接待人）',
   backToDetails: '返回详情',
-  standaloneAuthHintTitle: '请在 DooTask 中打开预约排期中心',
-  standaloneAuthHintDesc: '内部管理台需要验证 DooTask 身份令牌；外部访客预约请直接访问公开链接 /apps/bookings/b/<slug>。',
+  standaloneAuthHintTitle: '请在工作台中打开预约排期中心',
+  standaloneAuthHintDesc: '内部管理台需要验证工作区身份令牌；外部访客预约请直接访问公开链接 /apps/bookings/b/<slug>。',
 }
 
 const EN: typeof ZH = {
@@ -183,8 +183,8 @@ const EN: typeof ZH = {
   confirmCancelBooking: 'Confirm Cancellation',
   cancelReasonPlaceholder: 'Optional: reason for cancellation',
   backToDetails: 'Back to Details',
-  standaloneAuthHintTitle: 'Please open Bookings inside DooTask',
-  standaloneAuthHintDesc: 'Internal management requires DooTask authentication. Guests can book directly via /apps/bookings/b/<slug>.',
+  standaloneAuthHintTitle: 'Please open Bookings inside your workspace',
+  standaloneAuthHintDesc: 'Internal management requires workspace authentication. Guests can book directly via /apps/bookings/b/<slug>.',
 }
 
 export type Translations = typeof ZH

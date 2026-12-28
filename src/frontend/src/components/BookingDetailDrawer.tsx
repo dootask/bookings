@@ -407,10 +407,10 @@ export function BookingDetailDrawer({
                 )}
               </section>
 
-              {/* 快捷操作与 DooTask 联动 */}
+              {/* 快捷操作与任务联动 */}
               <section className="rounded-2xl bg-[var(--block)] p-4 space-y-2.5">
                 <div className="text-xs font-semibold text-[var(--text-2)]">
-                  日程操作与 DooTask 联动
+                  日程操作与任务联动
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {booking.status === 'confirmed' && (

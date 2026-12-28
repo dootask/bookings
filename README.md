@@ -15,7 +15,7 @@ Quit the endless "does Wednesday at 3 PM work?" back-and-forth for sales demos a
 - **Weekly Availability & Blocked Dates**: Define your regular bookable hours and timezone, and add date overrides for vacations, travel, or all-day meetings so unavailable times and buffers stay off the calendar.
 - **Real-Time Conflict Protection & Fair Team Routing**: Every booking and reschedule checks host availability, buffers, and daily limits on submission—even two guests picking the exact same slot at once cannot double-book. For team events, fair rotation assigns each request to an available host based on recent load.
 - **Login-Free Booking, Website Embeds & Self-Serve Rescheduling**: Share a standalone booking link or QR code, or embed the picker into your website with optional light/dark themes and header controls. Confirmed guests receive a booking number, calendar invite file, and private link to reschedule or cancel without emailing back and forth.
-- **15-Minute Reminders & DooTask Follow-Ups**: Hosts receive instant bot cards on new bookings, reschedules, or cancellations, plus an automatic reminder 15 minutes before start time (reset cleanly if rescheduled). Open any entry in **Schedule** to log host notes, create a DooTask follow-up task in one click, or export a two-sheet Excel ledger.
+- **15-Minute Reminders & Task Follow-Ups**: Hosts receive instant bot cards on new bookings, reschedules, or cancellations, plus an automatic reminder 15 minutes before start time (reset cleanly if rescheduled). Open any entry in **Schedule** to log host notes, create a follow-up task in one click, or export a two-sheet Excel ledger.
 
 ## Ideal For
 
@@ -25,7 +25,7 @@ Quit the endless "does Wednesday at 3 PM work?" back-and-forth for sales demos a
 
 ## Quick Start
 
-1. Open **Bookings** from the DooTask App Center and head to **Availability** to set your weekly bookable hours and any blocked dates.
+1. Open **Bookings** from the workspace App Center and head to **Availability** to set your weekly bookable hours and any blocked dates.
 2. Switch to **Event Types**, click **New Event Type** to configure duration, buffers, and solo or team rotation, then open **Share & Embed** to copy the public link, QR code, or embed snippet.
 3. When a guest books a slot, the time locks immediately and notifies the assigned host; manage upcoming meetings, host notes, and follow-up tasks from **Schedule**.
 

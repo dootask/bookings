@@ -192,7 +192,7 @@ export function EventTypeEditorDrawer({
       max: 20,
     })
     if (picked === null) {
-      await showToast('info', '请在 DooTask 内使用选人器选择团队成员')
+      await showToast('info', '请在工作台内使用选人器选择团队成员')
       return
     }
     if (picked.length === 0) {
@@ -561,7 +561,7 @@ export function EventTypeEditorDrawer({
                   onChange={(e) => setMeetingLocation(e.target.value)}
                   placeholder={
                     meetingType === 'online'
-                      ? 'https://meet.dootask.com/demo-room'
+                      ? 'https://meet.example.com/demo-room'
                       : meetingType === 'phone'
                         ? '400-820-6688（预约成功后致电）'
                         : '公司总部 B 座 6 层会议室 A'
